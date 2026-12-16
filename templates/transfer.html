@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Send money - Mini Bank{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Send money</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>From
+      <select name="from_account_id" required>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}">{{ acc.account_number }} (&#8377;{{ "{:,.2f}".format(acc.balance) }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>To account number
+      <input type="text" name="to_account_number" value="{{ form.get('to_account_number', '') }}"
+             pattern="[0-9]{12}" maxlength="12" required>
+    </label>
+    <label>Amount (&#8377;)
+      <input type="number" name="amount" value="{{ form.get('amount', '') }}"
+             min="0.01" step="0.01" required>
+    </label>
+    <label>Note (optional)
+      <input type="text" name="description" value="{{ form.get('description', '') }}" maxlength="140">
+    </label>
+    <button type="submit">Send</button>
+  </form>
+</section>
+{% endblock %}

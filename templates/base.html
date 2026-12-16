@@ -12,6 +12,7 @@
     <nav>
       {% if session.get('user_id') %}
         <a href="{{ url_for('bank.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('bank.transfer_money') }}">Send money</a>
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="link-button">Log out</button>
