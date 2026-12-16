@@ -68,8 +68,8 @@ def transfer_money():
         if receiver is None:
             raise TransferError("No account with that account number.")
 
-        reference = transfer(conn, sender["id"], receiver["id"], amount,
-                             "TRANSFER", description)
+        reference, status = transfer(conn, sender["id"], receiver["id"], amount,
+                                     "TRANSFER", description)
     except TransferError as err:
         conn.rollback()
         audit(conn, user_id, "TRANSFER_FAILED", str(err))
@@ -77,7 +77,9 @@ def transfer_money():
         flash(str(err), "error")
         return render_template("transfer.html", accounts=accounts, form=form), 400
 
-    audit(conn, user_id, "TRANSFER_SUCCESS", f"ref={reference} amount={amount}")
+    audit(conn, user_id, "TRANSFER_SUCCESS", f"ref={reference} amount={amount} status={status}")
     conn.commit()
     flash(f"Sent {amount} successfully. Reference: {reference}", "success")
+    if status == "FLAGGED":
+        flash("This transfer was flagged for review by the bank.", "error")
     return redirect(url_for("bank.dashboard"))

@@ -1,6 +1,8 @@
 import secrets
 from decimal import Decimal, InvalidOperation
 
+from fraud import fraud_reasons
+
 MAX_TRANSFER = Decimal("200000.00")
 
 
@@ -30,7 +32,8 @@ def new_reference():
 
 def transfer(conn, from_account_id, to_account_id, amount,
              txn_type="TRANSFER", description=None):
-    # moves money and writes a DEBIT + CREDIT entry. everything is rolled back on error
+    # moves money and writes a DEBIT + CREDIT entry. everything is rolled back on error.
+    # returns (reference, status) where status is SUCCESS or FLAGGED
     if from_account_id == to_account_id:
         raise TransferError("You cannot send money to the same account.")
     if amount <= 0:
@@ -40,7 +43,7 @@ def transfer(conn, from_account_id, to_account_id, amount,
         with conn.cursor() as cur:
             # lock both rows (in id order) until commit/rollback
             cur.execute(
-                "SELECT id, balance, status FROM accounts "
+                "SELECT id, balance, daily_limit, status FROM accounts "
                 "WHERE id IN (%s, %s) ORDER BY id FOR UPDATE",
                 (from_account_id, to_account_id),
             )
@@ -54,6 +57,21 @@ def transfer(conn, from_account_id, to_account_id, amount,
                 raise TransferError("One of the accounts is not active.")
             if sender["balance"] < amount:
                 raise TransferError("Insufficient balance.")
+
+            reasons = []
+            if txn_type in ("TRANSFER", "UPI"):
+                # daily limit: total sent today + this amount
+                cur.execute(
+                    "SELECT COALESCE(SUM(amount), 0) AS sent FROM transactions "
+                    "WHERE from_account_id = %s AND txn_type IN ('TRANSFER', 'UPI') "
+                    "AND status IN ('SUCCESS', 'FLAGGED') AND created_at >= CURDATE()",
+                    (from_account_id,),
+                )
+                sent_today = cur.fetchone()["sent"]
+                if sent_today + amount > sender["daily_limit"]:
+                    left = sender["daily_limit"] - sent_today
+                    raise TransferError(f"Daily limit reached. You can send {left} more today.")
+                reasons = fraud_reasons(cur, from_account_id, amount)
 
             sender_after = sender["balance"] - amount
             receiver_after = receiver["balance"] + amount
@@ -80,10 +98,12 @@ def transfer(conn, from_account_id, to_account_id, amount,
                  txn_id, to_account_id, amount, receiver_after),
             )
 
-            cur.execute("UPDATE transactions SET status = 'SUCCESS' WHERE id = %s", (txn_id,))
+            status = "FLAGGED" if reasons else "SUCCESS"
+            cur.execute("UPDATE transactions SET status = %s, flag_reason = %s WHERE id = %s",
+                        (status, ", ".join(reasons) or None, txn_id))
 
         conn.commit()
-        return reference
+        return reference, status
     except Exception:
         conn.rollback()
         raise
