@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}UPI pay - Mini Bank{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Pay by UPI ID</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>From
+      <select name="from_account_id" required>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}">{{ acc.account_number }} (&#8377;{{ "{:,.2f}".format(acc.balance) }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>To UPI ID
+      <input type="text" name="upi_id" value="{{ form.get('upi_id', '') }}"
+             placeholder="name@minibank" maxlength="60" required>
+    </label>
+    <label>Amount (&#8377;)
+      <input type="number" name="amount" value="{{ form.get('amount', '') }}"
+             min="0.01" step="0.01" required>
+    </label>
+    <label>Note (optional)
+      <input type="text" name="description" value="{{ form.get('description', '') }}" maxlength="140">
+    </label>
+    <label>Transaction PIN
+      <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+    </label>
+    <button type="submit">Pay</button>
+  </form>
+</section>
+{% endblock %}

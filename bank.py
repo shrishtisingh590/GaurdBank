@@ -62,16 +62,11 @@ def dashboard():
                            accounts=get_user_accounts(conn, user_id), entries=entries)
 
 
-@bp.route("/transfer", methods=["GET", "POST"])
-@login_required
-def transfer_money():
+def send_money(txn_type, receiver_sql, receiver_value, not_found_msg, template):
+    # shared by bank transfer and UPI pay
     conn = get_db()
     user_id = session["user_id"]
     accounts = get_user_accounts(conn, user_id)
-
-    if request.method != "POST":
-        return render_template("transfer.html", accounts=accounts, form={})
-
     form = request.form
     try:
         amount = parse_amount(form.get("amount", ""))
@@ -82,30 +77,51 @@ def transfer_money():
             cur.execute("SELECT id FROM accounts WHERE id = %s AND user_id = %s",
                         (form.get("from_account_id"), user_id))
             sender = cur.fetchone()
-            cur.execute("SELECT id FROM accounts WHERE account_number = %s",
-                        (form.get("to_account_number", "").strip(),))
+            cur.execute(receiver_sql, (receiver_value,))
             receiver = cur.fetchone()
         if sender is None:
             raise TransferError("Choose one of your own accounts to send from.")
         if receiver is None:
-            raise TransferError("No account with that account number.")
+            raise TransferError(not_found_msg)
         check_pin(conn, user_id, form.get("pin", ""))
 
         reference, status = transfer(conn, sender["id"], receiver["id"], amount,
-                                     "TRANSFER", description)
+                                     txn_type, description)
     except TransferError as err:
         conn.rollback()
-        audit(conn, user_id, "TRANSFER_FAILED", str(err))
+        audit(conn, user_id, f"{txn_type}_FAILED", str(err))
         conn.commit()
         flash(str(err), "error")
-        return render_template("transfer.html", accounts=accounts, form=form), 400
+        return render_template(template, accounts=accounts, form=form), 400
 
-    audit(conn, user_id, "TRANSFER_SUCCESS", f"ref={reference} amount={amount} status={status}")
+    audit(conn, user_id, f"{txn_type}_SUCCESS", f"ref={reference} amount={amount} status={status}")
     conn.commit()
     flash(f"Sent {amount} successfully. Reference: {reference}", "success")
     if status == "FLAGGED":
         flash("This transfer was flagged for review by the bank.", "error")
     return redirect(url_for("bank.dashboard"))
+
+
+@bp.route("/transfer", methods=["GET", "POST"])
+@login_required
+def transfer_money():
+    if request.method != "POST":
+        accounts = get_user_accounts(get_db(), session["user_id"])
+        return render_template("transfer.html", accounts=accounts, form={})
+    return send_money("TRANSFER", "SELECT id FROM accounts WHERE account_number = %s",
+                      request.form.get("to_account_number", "").strip(),
+                      "No account with that account number.", "transfer.html")
+
+
+@bp.route("/pay", methods=["GET", "POST"])
+@login_required
+def upi_pay():
+    if request.method != "POST":
+        accounts = get_user_accounts(get_db(), session["user_id"])
+        return render_template("pay.html", accounts=accounts, form={})
+    return send_money("UPI", "SELECT id FROM accounts WHERE upi_id = %s",
+                      request.form.get("upi_id", "").strip().lower(),
+                      "No account with that UPI ID.", "pay.html")
 
 
 @bp.route("/pin", methods=["GET", "POST"])
