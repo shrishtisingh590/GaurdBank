@@ -1,0 +1,93 @@
+-- Mini Bank database schema (MySQL 8 / MariaDB 10.5+)
+-- Load it with:  mysql -u root -p < schema.sql
+-- WARNING: this drops and recreates the minibank tables.
+
+CREATE DATABASE IF NOT EXISTS minibank
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE minibank;
+
+-- Drop children first, then parents (because of the foreign keys)
+DROP TABLE IF EXISTS audit_log;
+DROP TABLE IF EXISTS ledger_entries;
+DROP TABLE IF EXISTS transactions;
+DROP TABLE IF EXISTS accounts;
+DROP TABLE IF EXISTS users;
+
+-- 1. users: one row per customer (or admin), with basic KYC fields
+CREATE TABLE users (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    full_name      VARCHAR(100) NOT NULL,
+    email          VARCHAR(120) NOT NULL UNIQUE,
+    phone          VARCHAR(15)  NOT NULL UNIQUE,
+    password_hash  VARCHAR(255) NOT NULL,          -- never the plain password
+    txn_pin_hash   VARCHAR(255) NULL,              -- transaction PIN, added later
+    role           ENUM('customer', 'admin') NOT NULL DEFAULT 'customer',
+    -- KYC (know your customer) fields
+    date_of_birth  DATE NULL,
+    pan_number     CHAR(10) NULL UNIQUE,           -- format like ABCDE1234F
+    address        VARCHAR(255) NULL,
+    kyc_status     ENUM('PENDING', 'VERIFIED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 2. accounts: a user can own one or more bank accounts
+CREATE TABLE accounts (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    user_id         INT NOT NULL,
+    account_number  CHAR(12) NOT NULL UNIQUE,
+    account_type    ENUM('SAVINGS', 'CURRENT') NOT NULL DEFAULT 'SAVINGS',
+    upi_id          VARCHAR(60) NOT NULL UNIQUE,   -- e.g. priya@minibank
+    balance         DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    daily_limit     DECIMAL(15, 2) NOT NULL DEFAULT 50000.00,
+    status          ENUM('ACTIVE', 'FROZEN', 'CLOSED') NOT NULL DEFAULT 'ACTIVE',
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_accounts_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT chk_balance_not_negative CHECK (balance >= 0)
+) ENGINE=InnoDB;
+
+-- 3. transactions: one row per money movement (the "what happened")
+CREATE TABLE transactions (
+    id               INT AUTO_INCREMENT PRIMARY KEY,
+    reference        CHAR(16) NOT NULL UNIQUE,     -- shown to the customer
+    txn_type         ENUM('DEPOSIT', 'TRANSFER', 'UPI') NOT NULL,
+    from_account_id  INT NULL,
+    to_account_id    INT NULL,
+    amount           DECIMAL(15, 2) NOT NULL,
+    status           ENUM('PENDING', 'SUCCESS', 'FAILED', 'FLAGGED') NOT NULL DEFAULT 'PENDING',
+    description      VARCHAR(140) NULL,
+    created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_txn_from FOREIGN KEY (from_account_id) REFERENCES accounts (id),
+    CONSTRAINT fk_txn_to   FOREIGN KEY (to_account_id)   REFERENCES accounts (id),
+    CONSTRAINT chk_amount_positive CHECK (amount > 0),
+    INDEX idx_txn_from (from_account_id, created_at),
+    INDEX idx_txn_to   (to_account_id, created_at)
+) ENGINE=InnoDB;
+
+-- 4. ledger_entries: double-entry bookkeeping (the "how the money moved")
+-- Every successful transaction writes exactly two rows here:
+-- a DEBIT on the account the money leaves and a CREDIT on the account it enters.
+CREATE TABLE ledger_entries (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    transaction_id  INT NOT NULL,
+    account_id      INT NOT NULL,
+    entry_type      ENUM('DEBIT', 'CREDIT') NOT NULL,
+    amount          DECIMAL(15, 2) NOT NULL,
+    balance_after   DECIMAL(15, 2) NOT NULL,       -- account balance right after this entry
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ledger_txn     FOREIGN KEY (transaction_id) REFERENCES transactions (id),
+    CONSTRAINT fk_ledger_account FOREIGN KEY (account_id)     REFERENCES accounts (id),
+    CONSTRAINT chk_ledger_amount CHECK (amount > 0),
+    INDEX idx_ledger_account (account_id, created_at)
+) ENGINE=InnoDB;
+
+-- 5. audit_log: security-relevant events (logins, registrations, transfers)
+CREATE TABLE audit_log (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT NULL,                          -- NULL when no one is logged in
+    action      VARCHAR(50) NOT NULL,              -- e.g. LOGIN_SUCCESS
+    details     VARCHAR(255) NULL,
+    ip_address  VARCHAR(45) NULL,                  -- 45 chars fits IPv6
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
+    INDEX idx_audit_user (user_id, created_at)
+) ENGINE=InnoDB;
