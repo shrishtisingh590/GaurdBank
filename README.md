@@ -5,13 +5,20 @@ It runs on 127.0.0.1 only, so don't deploy it anywhere public.
 
 ## Features
 
-- Register / login / logout (hashed passwords, sessions)
+- Register / login / logout with hashed passwords and sessions
+- Login locked for 15 minutes after 5 wrong passwords
 - Accounts with account number and UPI ID
-- Send money between accounts
+- Send money by account number or pay by UPI ID
+- 4 digit transaction PIN for every payment (locked after 5 wrong tries)
+- Daily transfer limit per account
+- Fraud rules: large amount, many transfers in a few minutes, late night. Matching transfers are flagged for the admin
+- KYC details (PAN, date of birth, address). Transfers above 10,000 need verified KYC
+- Statement for any date range, with CSV download
 - Double-entry ledger (every transfer has a debit and a credit entry)
-- Transfers run in a MySQL transaction and roll back on any error
-- CSRF tokens on forms
-- Audit log for logins and transfers
+- Transfers run in a MySQL transaction with row locks and roll back on any error
+- Activity page with the user's own audit log
+- Admin page: flagged transactions, KYC approval, full audit log
+- CSRF tokens on all forms
 
 ## Tech
 
@@ -68,7 +75,7 @@ Open `.env` in VS Code. Paste the printed value as `SECRET_KEY`, and set `DB_PAS
 python seed.py
 ```
 
-Demo users: `priya@demo.local` / `Priya@1234`, `rahul@demo.local` / `Rahul@1234`, `ananya@demo.local` / `Ananya@1234`
+Demo users: `priya@demo.local` / `Priya@1234`, `rahul@demo.local` / `Rahul@1234`, `ananya@demo.local` / `Ananya@1234`. Admin: `admin@demo.local` / `Admin@1234`. Transaction PIN for all of them: `1234`
 
 5. Run
 
@@ -96,7 +103,4 @@ On Linux or macOS the steps are the same, except: activate with `source .venv/bi
 
 ## To do
 
-- UPI payments with daily limit and PIN
-- Fraud checks
-- Statements and KYC page
 - Vulnerable version for testing + fixed version
