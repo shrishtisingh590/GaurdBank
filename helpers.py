@@ -37,3 +37,19 @@ def audit(conn, user_id, action, details=None):
             "VALUES (%s, %s, %s, %s)",
             (user_id, action, details, request.remote_addr),
         )
+
+
+# how many times an action failed recently (used for lockouts)
+def recent_failures(conn, action, user_id=None, details=None, minutes=15):
+    sql = ("SELECT COUNT(*) AS n FROM audit_log WHERE action = %s "
+           "AND created_at >= NOW() - INTERVAL %s MINUTE")
+    args = [action, minutes]
+    if user_id is not None:
+        sql += " AND user_id = %s"
+        args.append(user_id)
+    if details is not None:
+        sql += " AND details = %s"
+        args.append(details)
+    with conn.cursor() as cur:
+        cur.execute(sql, args)
+        return cur.fetchone()["n"]

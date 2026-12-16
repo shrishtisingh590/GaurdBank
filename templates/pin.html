@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Transaction PIN - Mini Bank{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Set transaction PIN</h1>
+  <p class="muted">You need this 4 digit PIN to send money.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Login password
+      <input type="password" name="password" required>
+    </label>
+    <label>New PIN
+      <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+    </label>
+    <label>Confirm PIN
+      <input type="password" name="confirm_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+    </label>
+    <button type="submit">Save PIN</button>
+  </form>
+</section>
+{% endblock %}

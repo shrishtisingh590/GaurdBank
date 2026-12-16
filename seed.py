@@ -15,6 +15,7 @@ DEMO_USERS = [
     ("Rahul Verma", "rahul@demo.local", "9000000002", "Rahul@1234", "AAAPV2222B", "VERIFIED"),
     ("Ananya Iyer", "ananya@demo.local", "9000000003", "Ananya@1234", None, "PENDING"),
 ]
+DEMO_PIN = "1234"
 OPENING_BALANCE = Decimal("25000.00")
 BANK_CAPITAL = Decimal("10000000.00")
 
@@ -29,9 +30,10 @@ def connect():
 
 def add_user(cur, full_name, email, phone, password, pan, kyc, role="customer"):
     cur.execute(
-        "INSERT INTO users (full_name, email, phone, password_hash, role, pan_number, kyc_status) "
-        "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-        (full_name, email, phone, generate_password_hash(password), role, pan, kyc),
+        "INSERT INTO users (full_name, email, phone, password_hash, txn_pin_hash, role, "
+        "pan_number, kyc_status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (full_name, email, phone, generate_password_hash(password),
+         generate_password_hash(DEMO_PIN), role, pan, kyc),
     )
     return cur.lastrowid
 
@@ -81,6 +83,7 @@ def main():
     print("  admin@demo.local / Admin@1234")
     for name, email, _, password, _, _ in DEMO_USERS:
         print(f"  {email} / {password}")
+    print(f"Transaction PIN for all demo users: {DEMO_PIN}")
 
 
 if __name__ == "__main__":

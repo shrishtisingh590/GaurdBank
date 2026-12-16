@@ -3,6 +3,9 @@
 {% block content %}
 <h1>Welcome, {{ user.full_name }}</h1>
 <p class="muted">{{ user.email }} &middot; KYC: {{ user.kyc_status }}</p>
+{% if not user.has_pin %}
+<p class="flash error">Set a <a href="{{ url_for('bank.set_pin') }}">transaction PIN</a> before sending money.</p>
+{% endif %}
 
 <section class="card">
   <h2>Your accounts</h2>

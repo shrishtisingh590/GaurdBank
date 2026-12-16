@@ -23,6 +23,9 @@
     <label>Note (optional)
       <input type="text" name="description" value="{{ form.get('description', '') }}" maxlength="140">
     </label>
+    <label>Transaction PIN
+      <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+    </label>
     <button type="submit">Send</button>
   </form>
 </section>

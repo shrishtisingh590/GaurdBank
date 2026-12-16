@@ -1,10 +1,31 @@
+import re
+
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import get_db
-from helpers import audit, login_required
+from helpers import audit, login_required, recent_failures
 from ledger import TransferError, parse_amount, transfer
 
 bp = Blueprint("bank", __name__)
+
+PIN_RE = re.compile(r"^\d{4}$")
+MAX_PIN_TRIES = 5
+
+
+def check_pin(conn, user_id, pin):
+    # raises TransferError if the PIN is wrong or locked
+    if recent_failures(conn, "PIN_FAILED", user_id=user_id) >= MAX_PIN_TRIES:
+        raise TransferError("Too many wrong PIN attempts. Try again in 15 minutes.")
+    with conn.cursor() as cur:
+        cur.execute("SELECT txn_pin_hash FROM users WHERE id = %s", (user_id,))
+        pin_hash = cur.fetchone()["txn_pin_hash"]
+    if not pin_hash:
+        raise TransferError("Set your transaction PIN first.")
+    if not check_password_hash(pin_hash, pin):
+        audit(conn, user_id, "PIN_FAILED")
+        conn.commit()
+        raise TransferError("Wrong PIN.")
 
 
 def get_user_accounts(conn, user_id):
@@ -23,7 +44,8 @@ def dashboard():
     conn = get_db()
     user_id = session["user_id"]
     with conn.cursor() as cur:
-        cur.execute("SELECT full_name, email, kyc_status FROM users WHERE id = %s", (user_id,))
+        cur.execute("SELECT full_name, email, kyc_status, txn_pin_hash IS NOT NULL AS has_pin "
+                    "FROM users WHERE id = %s", (user_id,))
         user = cur.fetchone()
         cur.execute(
             "SELECT le.created_at, le.entry_type, le.amount, le.balance_after, "
@@ -67,6 +89,7 @@ def transfer_money():
             raise TransferError("Choose one of your own accounts to send from.")
         if receiver is None:
             raise TransferError("No account with that account number.")
+        check_pin(conn, user_id, form.get("pin", ""))
 
         reference, status = transfer(conn, sender["id"], receiver["id"], amount,
                                      "TRANSFER", description)
@@ -83,3 +106,34 @@ def transfer_money():
     if status == "FLAGGED":
         flash("This transfer was flagged for review by the bank.", "error")
     return redirect(url_for("bank.dashboard"))
+
+
+@bp.route("/pin", methods=["GET", "POST"])
+@login_required
+def set_pin():
+    if request.method != "POST":
+        return render_template("pin.html")
+
+    conn = get_db()
+    user_id = session["user_id"]
+    pin = request.form.get("pin", "")
+    with conn.cursor() as cur:
+        cur.execute("SELECT password_hash FROM users WHERE id = %s", (user_id,))
+        password_hash = cur.fetchone()["password_hash"]
+
+    # ask for the login password again before changing the PIN
+    if not check_password_hash(password_hash, request.form.get("password", "")):
+        flash("Wrong password.", "error")
+    elif not PIN_RE.match(pin):
+        flash("PIN must be 4 digits.", "error")
+    elif pin != request.form.get("confirm_pin"):
+        flash("PINs do not match.", "error")
+    else:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE users SET txn_pin_hash = %s WHERE id = %s",
+                        (generate_password_hash(pin), user_id))
+        audit(conn, user_id, "PIN_SET")
+        conn.commit()
+        flash("Transaction PIN saved.", "success")
+        return redirect(url_for("bank.dashboard"))
+    return render_template("pin.html"), 400
