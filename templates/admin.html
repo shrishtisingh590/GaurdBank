@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Admin - Mini Bank{% endblock %}
+{% block content %}
+<h1>Admin</h1>
+
+<section class="card">
+  <h2>Flagged transactions</h2>
+  {% if flagged %}
+  <table>
+    <tr><th>Date</th><th>Reference</th><th>From</th><th>To</th><th class="amount">Amount</th><th>Reason</th><th></th></tr>
+    {% for t in flagged %}
+    <tr>
+      <td>{{ t.created_at.strftime('%d %b %H:%M') }}</td>
+      <td>{{ t.reference }}</td>
+      <td>{{ t.from_acc }}</td>
+      <td>{{ t.to_acc }}</td>
+      <td class="amount">{{ "{:,.2f}".format(t.amount) }}</td>
+      <td>{{ t.flag_reason }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin.clear_flag', txn_id=t.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Mark reviewed</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Nothing flagged.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>KYC waiting for review</h2>
+  {% if kyc_queue %}
+  <table>
+    <tr><th>Name</th><th>Email</th><th>PAN</th><th>DOB</th><th>Address</th><th></th></tr>
+    {% for u in kyc_queue %}
+    <tr>
+      <td>{{ u.full_name }}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.pan_number }}</td>
+      <td>{{ u.date_of_birth }}</td>
+      <td>{{ u.address }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin.review_kyc', user_id=u.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" name="decision" value="VERIFIED">Approve</button>
+          <button type="submit" name="decision" value="REJECTED">Reject</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No pending KYC.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Audit log (last 50)</h2>
+  <table>
+    <tr><th>Time</th><th>User</th><th>Action</th><th>Details</th><th>IP</th></tr>
+    {% for l in logs %}
+    <tr>
+      <td>{{ l.created_at.strftime('%d %b %H:%M') }}</td>
+      <td>{{ l.email or '-' }}</td>
+      <td>{{ l.action }}</td>
+      <td>{{ l.details or '' }}</td>
+      <td>{{ l.ip_address or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

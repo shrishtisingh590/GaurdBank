@@ -1,5 +1,6 @@
 from flask import Flask, redirect, request, session, url_for
 
+import admin
 import auth
 import bank
 import db
@@ -17,6 +18,7 @@ def create_app():
     db.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(bank.bp)
+    app.register_blueprint(admin.bp)
 
     @app.before_request
     def csrf_protect():

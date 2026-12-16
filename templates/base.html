@@ -18,6 +18,9 @@
         <a href="{{ url_for('bank.activity') }}">Activity</a>
         <a href="{{ url_for('bank.kyc') }}">KYC</a>
         <a href="{{ url_for('bank.set_pin') }}">PIN</a>
+        {% if session.get('role') == 'admin' %}
+          <a href="{{ url_for('admin.home') }}">Admin</a>
+        {% endif %}
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="link-button">Log out</button>
