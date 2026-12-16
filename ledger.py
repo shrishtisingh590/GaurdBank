@@ -25,7 +25,9 @@ def parse_amount(text):
         amount = Decimal(str(text).strip())
     except (InvalidOperation, ValueError):
         raise TransferError("Enter a valid amount.")
-    if not amount.is_finite() or amount != amount.quantize(Decimal("0.01")):
+    if not amount.is_finite():  # rejects NaN and Infinity
+        raise TransferError("Enter a valid amount.")
+    if amount != amount.quantize(Decimal("0.01")):
         raise TransferError("Amount can have at most 2 decimal places.")
     if amount <= 0:
         raise TransferError("Amount must be more than zero.")
