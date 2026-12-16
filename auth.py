@@ -6,12 +6,13 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import get_db
-from helpers import audit
+from helpers import audit, recent_failures
 
 bp = Blueprint("auth", __name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")
+MAX_LOGIN_TRIES = 5
 
 # checked when email doesn't exist so the response time is the same
 DUMMY_HASH = generate_password_hash("not-a-real-password")
@@ -104,8 +105,14 @@ def login():
     password = request.form.get("password", "")
 
     conn = get_db()
+    # 5 wrong passwords for an email locks it for 15 minutes (stops brute force)
+    if recent_failures(conn, "LOGIN_FAILED", details=f"email={email[:100]}") >= MAX_LOGIN_TRIES:
+        flash("Too many failed attempts. Try again in 15 minutes.", "error")
+        return render_template("login.html"), 429
+
     with conn.cursor() as cur:
-        cur.execute("SELECT id, full_name, password_hash FROM users WHERE email = %s", (email,))
+        cur.execute("SELECT id, full_name, password_hash, role FROM users WHERE email = %s",
+                    (email,))
         user = cur.fetchone()
 
     password_ok = check_password_hash(user["password_hash"] if user else DUMMY_HASH, password)
@@ -120,6 +127,7 @@ def login():
     session.permanent = True
     session["user_id"] = user["id"]
     session["full_name"] = user["full_name"]
+    session["role"] = user["role"]
 
     audit(conn, user["id"], "LOGIN_SUCCESS")
     conn.commit()
