@@ -7,6 +7,9 @@ CREATE DATABASE IF NOT EXISTS minibank
 USE minibank;
 
 -- Drop children first, then parents (because of the foreign keys)
+DROP TABLE IF EXISTS loan_emis;
+DROP TABLE IF EXISTS loans;
+DROP TABLE IF EXISTS fixed_deposits;
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS ledger_entries;
 DROP TABLE IF EXISTS transactions;
@@ -49,7 +52,7 @@ CREATE TABLE accounts (
 CREATE TABLE transactions (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     reference        CHAR(16) NOT NULL UNIQUE,     -- shown to the customer
-    txn_type         ENUM('DEPOSIT', 'TRANSFER', 'UPI') NOT NULL,
+    txn_type         ENUM('DEPOSIT', 'TRANSFER', 'UPI', 'FD_OPEN', 'FD_PAYOUT', 'LOAN', 'EMI') NOT NULL,
     from_account_id  INT NULL,
     to_account_id    INT NULL,
     amount           DECIMAL(15, 2) NOT NULL,
@@ -91,4 +94,58 @@ CREATE TABLE audit_log (
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
     INDEX idx_audit_user (user_id, created_at)
+) ENGINE=InnoDB;
+
+-- 6. fixed_deposits: money locked in for a term, earning interest
+CREATE TABLE fixed_deposits (
+    id               INT AUTO_INCREMENT PRIMARY KEY,
+    user_id          INT NOT NULL,
+    account_id       INT NOT NULL,                  -- account the money comes from and returns to
+    principal        DECIMAL(15, 2) NOT NULL,
+    interest_rate    DECIMAL(5, 2) NOT NULL,        -- annual rate in percent, e.g. 6.50
+    interest_type    ENUM('SIMPLE', 'COMPOUND') NOT NULL,
+    tenure_months    INT NOT NULL,
+    maturity_amount  DECIMAL(15, 2) NOT NULL,       -- worked out when the FD is opened
+    opened_on        DATE NOT NULL,
+    maturity_date    DATE NOT NULL,
+    status           ENUM('ACTIVE', 'MATURED') NOT NULL DEFAULT 'ACTIVE',
+    created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_fd_user    FOREIGN KEY (user_id)    REFERENCES users (id),
+    CONSTRAINT fk_fd_account FOREIGN KEY (account_id) REFERENCES accounts (id),
+    CONSTRAINT chk_fd_principal CHECK (principal > 0),
+    INDEX idx_fd_user (user_id)
+) ENGINE=InnoDB;
+
+-- 7. loans: a borrowed sum repaid in equal monthly instalments (EMIs)
+CREATE TABLE loans (
+    id               INT AUTO_INCREMENT PRIMARY KEY,
+    user_id          INT NOT NULL,
+    account_id       INT NOT NULL,                  -- account the loan is paid into and EMIs come from
+    principal        DECIMAL(15, 2) NOT NULL,
+    interest_rate    DECIMAL(5, 2) NOT NULL,        -- annual rate in percent
+    tenure_months    INT NOT NULL,
+    emi_amount       DECIMAL(15, 2) NOT NULL,
+    outstanding      DECIMAL(15, 2) NOT NULL,       -- principal still owed
+    status           ENUM('ACTIVE', 'CLOSED') NOT NULL DEFAULT 'ACTIVE',
+    opened_on        DATE NOT NULL,
+    created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_loan_user    FOREIGN KEY (user_id)    REFERENCES users (id),
+    CONSTRAINT fk_loan_account FOREIGN KEY (account_id) REFERENCES accounts (id),
+    CONSTRAINT chk_loan_principal CHECK (principal > 0),
+    INDEX idx_loan_user (user_id)
+) ENGINE=InnoDB;
+
+-- 8. loan_emis: the repayment schedule, one row per month
+CREATE TABLE loan_emis (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    loan_id         INT NOT NULL,
+    emi_no          INT NOT NULL,
+    due_date        DATE NOT NULL,
+    amount          DECIMAL(15, 2) NOT NULL,
+    principal_part  DECIMAL(15, 2) NOT NULL,
+    interest_part   DECIMAL(15, 2) NOT NULL,
+    status          ENUM('PENDING', 'PAID') NOT NULL DEFAULT 'PENDING',
+    paid_at         DATETIME NULL,
+    CONSTRAINT fk_emi_loan FOREIGN KEY (loan_id) REFERENCES loans (id) ON DELETE CASCADE,
+    UNIQUE KEY uq_emi (loan_id, emi_no)
 ) ENGINE=InnoDB;

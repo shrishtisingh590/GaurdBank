@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Loans - Mini Bank{% endblock %}
+{% block content %}
+<h1>Loans</h1>
+<p class="muted">Borrow a sum and repay it in equal monthly instalments (EMIs).</p>
+
+<section class="card">
+  <h2>Apply for a loan</h2>
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Pay into account
+      <select name="account_id" required>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}">{{ acc.account_number }} ({{ "{:,.2f}".format(acc.balance) }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Amount (&#8377;)
+      <input type="text" name="amount" inputmode="decimal" placeholder="50000" required>
+    </label>
+    <label>Tenure
+      <select name="tenure" required>
+        {% for t in tenures %}
+        <option value="{{ t }}">{{ t }} months at {{ rates[t] }}% a year</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Apply</button>
+  </form>
+</section>
+
+{% for loan in loans %}
+<section class="card">
+  <h2>Loan of {{ "{:,.2f}".format(loan.principal) }} &middot; {{ loan.status|capitalize }}</h2>
+  <p class="muted">
+    {{ loan.interest_rate }}% a year over {{ loan.tenure_months }} months &middot;
+    EMI {{ "{:,.2f}".format(loan.emi_amount) }} &middot;
+    Outstanding {{ "{:,.2f}".format(loan.outstanding) }}
+  </p>
+  <table>
+    <tr><th>#</th><th>Due date</th><th class="amount">EMI</th><th class="amount">Principal</th><th class="amount">Interest</th><th>Status</th></tr>
+    {% for e in loan.emis %}
+    <tr>
+      <td>{{ e.emi_no }}</td>
+      <td>{{ e.due_date }}</td>
+      <td class="amount">{{ "{:,.2f}".format(e.amount) }}</td>
+      <td class="amount">{{ "{:,.2f}".format(e.principal_part) }}</td>
+      <td class="amount">{{ "{:,.2f}".format(e.interest_part) }}</td>
+      <td>{{ e.status|capitalize }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if loan.status == 'ACTIVE' %}
+  <form method="post" action="{{ url_for('products.pay_emi', loan_id=loan.id) }}" class="form inline-pay">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Transaction PIN
+      <input type="password" name="pin" inputmode="numeric" maxlength="4" required>
+    </label>
+    <button type="submit">Pay next EMI</button>
+  </form>
+  {% endif %}
+</section>
+{% else %}
+<section class="card"><p class="muted">You have no loans yet.</p></section>
+{% endfor %}
+{% endblock %}

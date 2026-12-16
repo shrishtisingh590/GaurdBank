@@ -5,9 +5,9 @@ A small banking web app built with Flask and MySQL.
 ## What it is
 
 mini-bank is a student project that models the core of a retail bank: accounts, money
-transfers and UPI-style payments. Every rupee is tracked with a double-entry ledger, so
-the books always balance. It is meant to be read and run on your own machine, not used
-with real money.
+transfers, UPI-style payments, fixed deposits and loans. Every rupee is tracked with a
+double-entry ledger, so the books always balance. It is meant to be read and run on your
+own machine, not used with real money.
 
 ## Features
 
@@ -19,6 +19,8 @@ with real money.
 - Fraud checks: large, rapid or late-night transfers are flagged for an admin
 - KYC details (PAN, date of birth, address); transfers above 10,000 need verified KYC
 - Account statement for any date range, with CSV download
+- Fixed deposits with simple or compound interest and a maturity payout
+- Loans with a full EMI schedule and EMI payments from the account
 - Activity log of a user's own actions
 - Admin page: flagged transactions, KYC approval and the audit log
 
@@ -40,10 +42,10 @@ with real money.
 Browser (HTML forms)
       |
       v
-Flask routes (blueprints: auth, bank, admin)
+Flask routes (blueprints: auth, bank, products, admin)
       |
       v
-Services (ledger, fraud)   <- the money-movement logic
+Services (ledger, finance, fraud)   <- the money and interest logic
       |
       v
 MySQL (PyMySQL, transactions with row locks)
@@ -64,9 +66,11 @@ mini-bank/
 
   auth.py           # register, login, logout          (routes)
   bank.py           # dashboard, transfer, UPI, PIN, KYC, statement, activity (routes)
+  products.py       # fixed deposits and loans          (routes)
   admin.py          # admin review pages                (routes)
 
   ledger.py         # double-entry money transfer        (service)
+  finance.py        # interest and EMI maths             (service)
   fraud.py          # fraud rules                        (service)
 
   schema.sql        # creates the database and tables
@@ -75,7 +79,7 @@ mini-bank/
   .env.example      # sample settings to copy to .env
 
   templates/        # Jinja2 HTML pages
-  static/style.css  # page styling
+  static/style.css  # white-and-blue styling
 ```
 
 ## Getting started on Windows
@@ -180,3 +184,6 @@ Created by `seed.py`. The transaction PIN for every demo user is `1234`.
 - **transactions** - one row per money movement (the "what happened")
 - **ledger_entries** - the matching DEBIT and CREDIT rows (the "how money moved")
 - **audit_log** - security events such as logins and failed PINs
+- **fixed_deposits** - deposits, with principal, rate, type and maturity amount
+- **loans** - loans, with principal, rate, EMI amount and outstanding balance
+- **loan_emis** - the repayment schedule, one row per month

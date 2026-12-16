@@ -6,6 +6,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import admin
 import auth
 import bank
+import products
 import db
 from config import Config
 from helpers import check_csrf, get_csrf_token
@@ -26,6 +27,7 @@ def create_app():
     app.register_blueprint(auth.bp)
     app.register_blueprint(bank.bp)
     app.register_blueprint(admin.bp)
+    app.register_blueprint(products.bp)
 
     @app.before_request
     def csrf_protect():

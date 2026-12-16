@@ -1,12 +1,15 @@
 # Adds fake demo data. Run after loading schema.sql:  python seed.py
 import os
 import sys
+from datetime import date, timedelta
 from decimal import Decimal
 
 from werkzeug.security import generate_password_hash
 
+import finance
 from db import connect
 from ledger import transfer
+from products import add_months
 
 # demo logins (all fake)
 DEMO_USERS = [
@@ -41,6 +44,44 @@ def add_account(cur, user_id, number, upi_id, account_type="SAVINGS", balance=De
     return cur.lastrowid
 
 
+def open_demo_fd(conn, reserve_id, user_id, account_id):
+    # a deposit opened over a year ago, so it has already matured and can be claimed
+    principal, rate, tenure = Decimal("10000.00"), Decimal("6.50"), 12
+    maturity = finance.maturity_amount(principal, rate, tenure, "COMPOUND")
+    opened = date.today() - timedelta(days=400)
+    transfer(conn, account_id, reserve_id, principal, "FD_OPEN", "Fixed deposit opened")
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO fixed_deposits (user_id, account_id, principal, interest_rate, "
+            "interest_type, tenure_months, maturity_amount, opened_on, maturity_date) "
+            "VALUES (%s, %s, %s, %s, 'COMPOUND', %s, %s, %s, %s)",
+            (user_id, account_id, principal, rate, tenure, maturity,
+             opened, add_months(opened, tenure)),
+        )
+    conn.commit()
+
+
+def open_demo_loan(conn, reserve_id, user_id, account_id):
+    principal, rate, tenure = Decimal("50000.00"), Decimal("11.50"), 12
+    emi = finance.emi(principal, rate, tenure)
+    opened = date.today()
+    transfer(conn, reserve_id, account_id, principal, "LOAN", "Loan disbursed")
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO loans (user_id, account_id, principal, interest_rate, tenure_months, "
+            "emi_amount, outstanding, opened_on) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            (user_id, account_id, principal, rate, tenure, emi, principal, opened),
+        )
+        loan_id = cur.lastrowid
+        for emi_no, amount, principal_part, interest_part, _ in finance.emi_schedule(principal, rate, tenure):
+            cur.execute(
+                "INSERT INTO loan_emis (loan_id, emi_no, due_date, amount, principal_part, "
+                "interest_part) VALUES (%s, %s, %s, %s, %s, %s)",
+                (loan_id, emi_no, add_months(opened, emi_no), amount, principal_part, interest_part),
+            )
+    conn.commit()
+
+
 def main():
     conn = connect()
     with conn.cursor() as cur:
@@ -55,22 +96,26 @@ def main():
         reserve_id = add_account(cur, admin_id, "500000000001", "reserve@minibank",
                                  "CURRENT", BANK_CAPITAL)
 
-        customer_accounts = []
+        customers = []
         for i, (name, email, phone, password, pan, kyc) in enumerate(DEMO_USERS, start=1):
             user_id = add_user(cur, name, email, phone, password, pan, kyc)
             number = f"5000000001{i:02d}"
             upi_id = email.split("@")[0] + "@minibank"
-            customer_accounts.append(add_account(cur, user_id, number, upi_id))
+            customers.append((user_id, add_account(cur, user_id, number, upi_id)))
     conn.commit()
 
-    for account_id in customer_accounts:
+    for _, account_id in customers:
         transfer(conn, reserve_id, account_id, OPENING_BALANCE, "DEPOSIT", "Opening deposit")
 
     # some history
-    priya, rahul, ananya = customer_accounts
+    (priya_id, priya), (rahul_id, rahul), (ananya_id, ananya) = customers
     transfer(conn, priya, rahul, Decimal("1500.00"), description="Dinner split")
     transfer(conn, rahul, ananya, Decimal("750.50"), description="Book money")
     transfer(conn, ananya, priya, Decimal("200.00"), description="Coffee")
+
+    # a matured deposit to claim, and a loan to pay EMIs on
+    open_demo_fd(conn, reserve_id, priya_id, priya)
+    open_demo_loan(conn, reserve_id, rahul_id, rahul)
 
     conn.close()
     print("Seeded demo data. Demo logins:")

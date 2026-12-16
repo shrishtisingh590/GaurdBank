@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Fixed deposits - Mini Bank{% endblock %}
+{% block content %}
+<h1>Fixed deposits</h1>
+<p class="muted">Lock money away for a fixed term and earn interest on it.</p>
+
+<section class="card">
+  <h2>Open a deposit</h2>
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>From account
+      <select name="account_id" required>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}">{{ acc.account_number }} ({{ "{:,.2f}".format(acc.balance) }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Amount (&#8377;)
+      <input type="text" name="amount" inputmode="decimal" placeholder="10000" required>
+    </label>
+    <label>Tenure
+      <select name="tenure" required>
+        {% for t in tenures %}
+        <option value="{{ t }}">{{ t }} months at {{ rates[t] }}% a year</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Interest
+      <select name="interest_type" required>
+        <option value="COMPOUND">Compound (quarterly)</option>
+        <option value="SIMPLE">Simple</option>
+      </select>
+    </label>
+    <label>Transaction PIN
+      <input type="password" name="pin" inputmode="numeric" maxlength="4" required>
+    </label>
+    <button type="submit">Open deposit</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Your deposits</h2>
+  {% if fds %}
+  <table>
+    <tr>
+      <th>Account</th><th class="amount">Principal</th><th>Interest</th><th>Tenure</th>
+      <th>Opened</th><th>Matures</th><th class="amount">Maturity</th><th>Status</th><th></th>
+    </tr>
+    {% for fd in fds %}
+    <tr>
+      <td>{{ fd.account_number }}</td>
+      <td class="amount">{{ "{:,.2f}".format(fd.principal) }}</td>
+      <td>{{ fd.interest_type|capitalize }} {{ fd.interest_rate }}%</td>
+      <td>{{ fd.tenure_months }} mo</td>
+      <td>{{ fd.opened_on }}</td>
+      <td>{{ fd.maturity_date }}</td>
+      <td class="amount">{{ "{:,.2f}".format(fd.maturity_amount) }}</td>
+      <td>{{ fd.status|capitalize }}</td>
+      <td>
+        {% if fd.status == 'ACTIVE' and today >= fd.maturity_date %}
+        <form method="post" action="{{ url_for('products.claim_deposit', fd_id=fd.id) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Claim</button>
+        </form>
+        {% elif fd.status == 'ACTIVE' %}
+        <span class="muted">Locked</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">You have no deposits yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
