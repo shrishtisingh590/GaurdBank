@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Register - Mini Bank{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Open an account</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name
+      <input type="text" name="full_name" value="{{ form.get('full_name', '') }}" maxlength="100" required>
+    </label>
+    <label>Email
+      <input type="email" name="email" value="{{ form.get('email', '') }}" maxlength="120" required>
+    </label>
+    <label>Mobile number
+      <input type="tel" name="phone" value="{{ form.get('phone', '') }}" pattern="[6-9][0-9]{9}" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" minlength="8" required>
+    </label>
+    <label>Confirm password
+      <input type="password" name="confirm_password" minlength="8" required>
+    </label>
+    <button type="submit">Register</button>
+  </form>
+  <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</section>
+{% endblock %}
