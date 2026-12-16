@@ -55,6 +55,7 @@ CREATE TABLE transactions (
     amount           DECIMAL(15, 2) NOT NULL,
     status           ENUM('PENDING', 'SUCCESS', 'FAILED', 'FLAGGED') NOT NULL DEFAULT 'PENDING',
     description      VARCHAR(140) NULL,
+    flag_reason      VARCHAR(255) NULL,             -- filled when a fraud rule matches
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_txn_from FOREIGN KEY (from_account_id) REFERENCES accounts (id),
     CONSTRAINT fk_txn_to   FOREIGN KEY (to_account_id)   REFERENCES accounts (id),
