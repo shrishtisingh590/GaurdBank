@@ -1,4 +1,3 @@
-"""Register, login and logout."""
 import re
 import secrets
 
@@ -12,15 +11,13 @@ from helpers import audit
 bp = Blueprint("auth", __name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
-PHONE_RE = re.compile(r"^[6-9]\d{9}$")  # 10-digit Indian mobile number
+PHONE_RE = re.compile(r"^[6-9]\d{9}$")
 
-# Used when the email is unknown, so a failed login takes the same time
-# whether or not the account exists (makes guessing valid emails harder).
+# checked when email doesn't exist so the response time is the same
 DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 
 def validate_registration(form):
-    """Return a list of error messages (empty list means the form is fine)."""
     errors = []
     name = form.get("full_name", "").strip()
     email = form.get("email", "").strip().lower()
@@ -42,7 +39,6 @@ def validate_registration(form):
 
 
 def new_account_number(cur):
-    """Random 12-digit account number that is not already used."""
     while True:
         number = "5000" + "".join(secrets.choice("0123456789") for _ in range(8))
         cur.execute("SELECT 1 FROM accounts WHERE account_number = %s", (number,))
@@ -51,7 +47,6 @@ def new_account_number(cur):
 
 
 def new_upi_id(cur, email):
-    """UPI ID from the email's first part, e.g. priya.s@minibank."""
     base = re.sub(r"[^a-z0-9.]", "", email.split("@")[0])[:40] or "user"
     upi_id = f"{base}@minibank"
     cur.execute("SELECT 1 FROM accounts WHERE upi_id = %s", (upi_id,))
@@ -77,8 +72,7 @@ def register():
     conn = get_db()
     try:
         with conn.cursor() as cur:
-            # Create the user and their first savings account together:
-            # if either insert fails, rollback() undoes both.
+            # user + account are saved together or not at all
             cur.execute(
                 "INSERT INTO users (full_name, email, phone, password_hash) "
                 "VALUES (%s, %s, %s, %s)",
@@ -93,8 +87,7 @@ def register():
         audit(conn, user_id, "REGISTER", f"email={email}")
         conn.commit()
     except pymysql.err.IntegrityError:
-        # UNIQUE constraint on email or phone
-        conn.rollback()
+        conn.rollback()  # email or phone already used
         flash("An account with that email or phone already exists.", "error")
         return render_template("register.html", form=form), 400
 
@@ -112,7 +105,6 @@ def login():
 
     conn = get_db()
     with conn.cursor() as cur:
-        # %s placeholders: the driver escapes the value, so no SQL injection
         cur.execute("SELECT id, full_name, password_hash FROM users WHERE email = %s", (email,))
         user = cur.fetchone()
 
@@ -120,10 +112,10 @@ def login():
     if not user or not password_ok:
         audit(conn, user["id"] if user else None, "LOGIN_FAILED", f"email={email[:100]}")
         conn.commit()
-        flash("Invalid email or password.", "error")  # same message either way
+        flash("Invalid email or password.", "error")
         return render_template("login.html"), 401
 
-    # New session on login so an old session id cannot be reused
+    # fresh session on login
     session.clear()
     session.permanent = True
     session["user_id"] = user["id"]

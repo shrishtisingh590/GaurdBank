@@ -1,4 +1,3 @@
-"""Mini Bank - entry point. Run with:  python app.py"""
 from flask import Flask, redirect, request, session, url_for
 
 import auth
@@ -19,7 +18,6 @@ def create_app():
     app.register_blueprint(auth.bp)
     app.register_blueprint(bank.bp)
 
-    # Every POST must carry the CSRF token; templates get csrf_token()
     @app.before_request
     def csrf_protect():
         if request.method == "POST":
@@ -29,9 +27,9 @@ def create_app():
 
     @app.after_request
     def security_headers(response):
-        response.headers["X-Frame-Options"] = "DENY"            # no clickjacking
+        response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Cache-Control"] = "no-store"          # don't cache bank pages
+        response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.route("/")
@@ -47,5 +45,5 @@ app = create_app()
 
 if __name__ == "__main__":
     import os
-    # 127.0.0.1 means only this computer can open the app (lab use only)
+    # only reachable from this computer
     app.run(host="127.0.0.1", port=5000, debug=os.getenv("FLASK_DEBUG") == "1")

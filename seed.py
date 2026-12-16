@@ -1,8 +1,4 @@
-"""Fill an empty database with FAKE demo data for local testing.
-
-Run after loading schema.sql:   python seed.py
-All names, phone numbers and PAN numbers below are made up.
-"""
+# Adds fake demo data. Run after loading schema.sql:  python seed.py
 import sys
 from decimal import Decimal
 
@@ -12,7 +8,7 @@ from werkzeug.security import generate_password_hash
 from config import Config
 from ledger import transfer
 
-# Demo logins (lab only - never reuse these anywhere real)
+# demo logins (all fake)
 DEMO_USERS = [
     # full_name, email, phone, password, pan, kyc_status
     ("Priya Sharma", "priya@demo.local", "9000000001", "Priya@1234", "AAAPS1111A", "VERIFIED"),
@@ -57,8 +53,7 @@ def main():
             print("Database already has users. Load schema.sql again to start fresh.")
             sys.exit(1)
 
-        # The bank's own reserve account. Its starting balance is set directly
-        # (the bank's capital); every other rupee moves through the ledger.
+        # bank reserve account, opening deposits come from here
         admin_id = add_user(cur, "Mini Bank Reserve", "admin@demo.local", "9000000000",
                             "Admin@1234", None, "VERIFIED", role="admin")
         reserve_id = add_account(cur, admin_id, "500000000001", "reserve@minibank",
@@ -72,11 +67,10 @@ def main():
             customer_accounts.append(add_account(cur, user_id, number, upi_id))
     conn.commit()
 
-    # Opening deposits come from the reserve, so the ledger shows where the money came from
     for account_id in customer_accounts:
         transfer(conn, reserve_id, account_id, OPENING_BALANCE, "DEPOSIT", "Opening deposit")
 
-    # A few transfers between customers so the dashboard has history
+    # some history
     priya, rahul, ananya = customer_accounts
     transfer(conn, priya, rahul, Decimal("1500.00"), description="Dinner split")
     transfer(conn, rahul, ananya, Decimal("750.50"), description="Book money")

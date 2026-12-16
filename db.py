@@ -1,10 +1,9 @@
-"""Database helper: one MySQL connection per request."""
 import pymysql
 from flask import current_app, g
 
 
 def get_db():
-    """Return the connection for this request, opening it on first use."""
+    # one connection per request, stored in g
     if "db" not in g:
         cfg = current_app.config
         g.db = pymysql.connect(
@@ -13,14 +12,13 @@ def get_db():
             user=cfg["DB_USER"],
             password=cfg["DB_PASSWORD"],
             database=cfg["DB_NAME"],
-            cursorclass=pymysql.cursors.DictCursor,  # rows come back as dicts
-            autocommit=False,  # we commit ourselves, so we can roll back on errors
+            cursorclass=pymysql.cursors.DictCursor,
+            autocommit=False,  # so we can rollback on errors
         )
     return g.db
 
 
 def close_db(error=None):
-    """Close the connection at the end of every request."""
     db = g.pop("db", None)
     if db is not None:
         db.close()

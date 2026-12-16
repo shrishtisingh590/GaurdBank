@@ -1,10 +1,8 @@
-"""Settings for the app, read from the .env file (never hard-coded)."""
 import os
 
 from dotenv import load_dotenv
 
-# Reads key=value pairs from .env into environment variables
-load_dotenv()
+load_dotenv()  # read settings from .env
 
 
 class Config:
@@ -16,7 +14,6 @@ class Config:
     DB_PASSWORD = os.getenv("DB_PASSWORD", "")
     DB_NAME = os.getenv("DB_NAME", "minibank")
 
-    # Session cookie settings
-    SESSION_COOKIE_HTTPONLY = True      # JavaScript cannot read the cookie
-    SESSION_COOKIE_SAMESITE = "Lax"     # cookie not sent on most cross-site requests
-    PERMANENT_SESSION_LIFETIME = 30 * 60  # log out after 30 minutes
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    PERMANENT_SESSION_LIFETIME = 30 * 60  # 30 min

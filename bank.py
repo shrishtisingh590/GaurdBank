@@ -1,4 +1,3 @@
-"""Pages for logged-in customers: dashboard and transfers."""
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from db import get_db
@@ -26,7 +25,6 @@ def dashboard():
     with conn.cursor() as cur:
         cur.execute("SELECT full_name, email, kyc_status FROM users WHERE id = %s", (user_id,))
         user = cur.fetchone()
-        # Last 10 ledger lines across all of this user's accounts
         cur.execute(
             "SELECT le.created_at, le.entry_type, le.amount, le.balance_after, "
             "       a.account_number, t.reference, t.txn_type, t.description "
@@ -57,7 +55,7 @@ def transfer_money():
         amount = parse_amount(form.get("amount", ""))
         description = form.get("description", "").strip()[:140] or None
 
-        # The sending account must belong to the logged-in user
+        # sender account must belong to the logged in user
         with conn.cursor() as cur:
             cur.execute("SELECT id FROM accounts WHERE id = %s AND user_id = %s",
                         (form.get("from_account_id"), user_id))
