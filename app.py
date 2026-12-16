@@ -1,4 +1,7 @@
+import os
+
 from flask import Flask, redirect, request, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import admin
 import auth
@@ -16,6 +19,10 @@ def create_app():
         raise RuntimeError("Set SECRET_KEY in your .env file (see .env.example)")
 
     db.init_app(app)
+
+    # behind a host like Render, take the real client IP from X-Forwarded-For
+    if os.getenv("BEHIND_PROXY") == "1":
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
     app.register_blueprint(auth.bp)
     app.register_blueprint(bank.bp)
     app.register_blueprint(admin.bp)
@@ -46,6 +53,5 @@ def create_app():
 app = create_app()
 
 if __name__ == "__main__":
-    import os
-    # only reachable from this computer
+    # local run, only reachable from this computer
     app.run(host="127.0.0.1", port=5000, debug=os.getenv("FLASK_DEBUG") == "1")

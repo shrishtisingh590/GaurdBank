@@ -1,20 +1,29 @@
+import ssl
+
 import pymysql
-from flask import current_app, g
+from flask import g
+
+from config import Config
+
+
+def connect(use_database=True):
+    # DB_SSL=1 is needed for hosted databases (e.g. TiDB Cloud), not for local MySQL
+    return pymysql.connect(
+        host=Config.DB_HOST,
+        port=Config.DB_PORT,
+        user=Config.DB_USER,
+        password=Config.DB_PASSWORD,
+        database=Config.DB_NAME if use_database else None,
+        ssl=ssl.create_default_context() if Config.DB_SSL else None,
+        cursorclass=pymysql.cursors.DictCursor,
+        autocommit=False,  # so we can rollback on errors
+    )
 
 
 def get_db():
     # one connection per request, stored in g
     if "db" not in g:
-        cfg = current_app.config
-        g.db = pymysql.connect(
-            host=cfg["DB_HOST"],
-            port=cfg["DB_PORT"],
-            user=cfg["DB_USER"],
-            password=cfg["DB_PASSWORD"],
-            database=cfg["DB_NAME"],
-            cursorclass=pymysql.cursors.DictCursor,
-            autocommit=False,  # so we can rollback on errors
-        )
+        g.db = connect()
     return g.db
 
 

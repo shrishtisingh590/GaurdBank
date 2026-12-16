@@ -2,10 +2,9 @@
 import sys
 from decimal import Decimal
 
-import pymysql
 from werkzeug.security import generate_password_hash
 
-from config import Config
+from db import connect
 from ledger import transfer
 
 # demo logins (all fake)
@@ -18,14 +17,6 @@ DEMO_USERS = [
 DEMO_PIN = "1234"
 OPENING_BALANCE = Decimal("25000.00")
 BANK_CAPITAL = Decimal("10000000.00")
-
-
-def connect():
-    return pymysql.connect(
-        host=Config.DB_HOST, port=Config.DB_PORT, user=Config.DB_USER,
-        password=Config.DB_PASSWORD, database=Config.DB_NAME,
-        cursorclass=pymysql.cursors.DictCursor, autocommit=False,
-    )
 
 
 def add_user(cur, full_name, email, phone, password, pan, kyc, role="customer"):
