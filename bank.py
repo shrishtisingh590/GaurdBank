@@ -1,5 +1,8 @@
 import re
+from datetime import date
+from decimal import Decimal
 
+import pymysql
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -10,7 +13,9 @@ from ledger import TransferError, parse_amount, transfer
 bp = Blueprint("bank", __name__)
 
 PIN_RE = re.compile(r"^\d{4}$")
+PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 MAX_PIN_TRIES = 5
+NO_KYC_LIMIT = Decimal("10000.00")  # max per transfer until KYC is verified
 
 
 def check_pin(conn, user_id, pin):
@@ -83,6 +88,11 @@ def send_money(txn_type, receiver_sql, receiver_value, not_found_msg, template):
             raise TransferError("Choose one of your own accounts to send from.")
         if receiver is None:
             raise TransferError(not_found_msg)
+        if amount > NO_KYC_LIMIT:
+            with conn.cursor() as cur:
+                cur.execute("SELECT kyc_status FROM users WHERE id = %s", (user_id,))
+                if cur.fetchone()["kyc_status"] != "VERIFIED":
+                    raise TransferError(f"Complete KYC to send more than {NO_KYC_LIMIT}.")
         check_pin(conn, user_id, form.get("pin", ""))
 
         reference, status = transfer(conn, sender["id"], receiver["id"], amount,
@@ -153,3 +163,47 @@ def set_pin():
         flash("Transaction PIN saved.", "success")
         return redirect(url_for("bank.dashboard"))
     return render_template("pin.html"), 400
+
+
+@bp.route("/kyc", methods=["GET", "POST"])
+@login_required
+def kyc():
+    conn = get_db()
+    user_id = session["user_id"]
+    with conn.cursor() as cur:
+        cur.execute("SELECT date_of_birth, pan_number, address, kyc_status FROM users WHERE id = %s",
+                    (user_id,))
+        user = cur.fetchone()
+
+    if request.method != "POST" or user["kyc_status"] == "VERIFIED":
+        return render_template("kyc.html", user=user)
+
+    form = request.form
+    pan = form.get("pan_number", "").strip().upper()
+    address = form.get("address", "").strip()
+    try:
+        dob = date.fromisoformat(form.get("date_of_birth", ""))
+    except ValueError:
+        dob = None
+    if not PAN_RE.match(pan):
+        flash("PAN should look like ABCDE1234F.", "error")
+    elif not 10 <= len(address) <= 255:
+        flash("Enter your full address.", "error")
+    elif dob is None or not date(1900, 1, 1) < dob < date.today():
+        flash("Enter a valid date of birth.", "error")
+    else:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE users SET date_of_birth = %s, pan_number = %s, address = %s, "
+                    "kyc_status = 'PENDING' WHERE id = %s",
+                    (dob, pan, address, user_id),
+                )
+            audit(conn, user_id, "KYC_SUBMITTED")
+            conn.commit()
+            flash("KYC details sent for review.", "success")
+            return redirect(url_for("bank.dashboard"))
+        except pymysql.err.IntegrityError:
+            conn.rollback()
+            flash("That PAN is already registered.", "error")
+    return render_template("kyc.html", user=form), 400

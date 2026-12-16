@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}KYC - Mini Bank{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>KYC details</h1>
+  {% if user.kyc_status == 'VERIFIED' %}
+    <p>Your KYC is verified.</p>
+    <p class="muted">PAN: {{ user.pan_number }}<br>Date of birth: {{ user.date_of_birth }}<br>Address: {{ user.address }}</p>
+  {% else %}
+    <p class="muted">Status: {{ user.kyc_status or 'PENDING' }}. Transfers above &#8377;10,000 need verified KYC.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Date of birth
+        <input type="date" name="date_of_birth" value="{{ user.date_of_birth or '' }}" required>
+      </label>
+      <label>PAN number
+        <input type="text" name="pan_number" value="{{ user.pan_number or '' }}"
+               pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" maxlength="10" required>
+      </label>
+      <label>Address
+        <input type="text" name="address" value="{{ user.address or '' }}" maxlength="255" required>
+      </label>
+      <button type="submit">Submit for review</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
