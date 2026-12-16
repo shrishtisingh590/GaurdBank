@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Activity - Mini Bank{% endblock %}
+{% block content %}
+<h1>Account activity</h1>
+<p class="muted">Your last 50 logins, payments and changes. If you don't recognise something, change your password and PIN.</p>
+<section class="card">
+  <table>
+    <tr><th>Time</th><th>Action</th><th>Details</th><th>IP address</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.created_at.strftime('%d %b %Y %H:%M') }}</td>
+      <td>{{ r.action }}</td>
+      <td>{{ r.details or '' }}</td>
+      <td>{{ r.ip_address or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

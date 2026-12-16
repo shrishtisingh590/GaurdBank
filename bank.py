@@ -270,3 +270,17 @@ def statement():
 
     return render_template("statement.html", accounts=accounts, account=account,
                            entries=entries, start=start, end=end)
+
+
+@bp.route("/activity")
+@login_required
+def activity():
+    conn = get_db()
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT action, details, ip_address, created_at FROM audit_log "
+            "WHERE user_id = %s ORDER BY id DESC LIMIT 50",
+            (session["user_id"],),
+        )
+        rows = cur.fetchall()
+    return render_template("activity.html", rows=rows)
