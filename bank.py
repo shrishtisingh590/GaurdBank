@@ -49,7 +49,7 @@ def transfer_money():
     user_id = session["user_id"]
     accounts = get_user_accounts(conn, user_id)
 
-    if request.method == "GET":
+    if request.method != "POST":
         return render_template("transfer.html", accounts=accounts, form={})
 
     form = request.form
