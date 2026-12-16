@@ -31,3 +31,6 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e7ee; }
 .debit { color: #a32020; }
 .credit { color: #1b6e32; }
 .muted { color: #6b7385; font-size: 0.9rem; }
+
+.filters { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.filters label { margin-bottom: 0; }

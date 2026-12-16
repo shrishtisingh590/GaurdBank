@@ -1,9 +1,11 @@
+import csv
+import io
 import re
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pymysql
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import get_db
@@ -207,3 +209,64 @@ def kyc():
             conn.rollback()
             flash("That PAN is already registered.", "error")
     return render_template("kyc.html", user=form), 400
+
+
+def csv_safe(text):
+    # stop Excel from running a description like =HYPERLINK(...) as a formula
+    if text and text[0] in "=+-@":
+        return "'" + text
+    return text
+
+
+@bp.route("/statement")
+@login_required
+def statement():
+    conn = get_db()
+    user_id = session["user_id"]
+    accounts = get_user_accounts(conn, user_id)
+    if not accounts:
+        flash("You have no accounts.", "error")
+        return redirect(url_for("bank.dashboard"))
+
+    # default: first account, last 30 days
+    account_id = request.args.get("account_id", type=int) or accounts[0]["id"]
+    account = next((a for a in accounts if a["id"] == account_id), None)
+    if account is None:
+        flash("Choose one of your own accounts.", "error")
+        return redirect(url_for("bank.statement"))
+    try:
+        end = date.fromisoformat(request.args.get("end", ""))
+    except ValueError:
+        end = date.today()
+    try:
+        start = date.fromisoformat(request.args.get("start", ""))
+    except ValueError:
+        start = end - timedelta(days=30)
+
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT le.created_at, le.entry_type, le.amount, le.balance_after, "
+            "       t.reference, t.txn_type, t.description "
+            "FROM ledger_entries le JOIN transactions t ON t.id = le.transaction_id "
+            "WHERE le.account_id = %s AND le.created_at >= %s "
+            "AND le.created_at < %s + INTERVAL 1 DAY "
+            "ORDER BY le.id",
+            (account["id"], start, end),
+        )
+        entries = cur.fetchall()
+
+    if request.args.get("format") == "csv":
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow(["Date", "Reference", "Type", "Description", "Debit", "Credit", "Balance"])
+        for e in entries:
+            debit = e["amount"] if e["entry_type"] == "DEBIT" else ""
+            credit = e["amount"] if e["entry_type"] == "CREDIT" else ""
+            writer.writerow([e["created_at"], e["reference"], e["txn_type"],
+                             csv_safe(e["description"] or ""), debit, credit, e["balance_after"]])
+        filename = f"statement_{account['account_number']}_{start}_{end}.csv"
+        return Response(out.getvalue(), mimetype="text/csv",
+                        headers={"Content-Disposition": f"attachment; filename={filename}"})
+
+    return render_template("statement.html", accounts=accounts, account=account,
+                           entries=entries, start=start, end=end)

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Statement - Mini Bank{% endblock %}
+{% block content %}
+<h1>Account statement</h1>
+<section class="card">
+  <form method="get" class="filters">
+    <label>Account
+      <select name="account_id">
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}" {% if acc.id == account.id %}selected{% endif %}>{{ acc.account_number }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>From <input type="date" name="start" value="{{ start }}"></label>
+    <label>To <input type="date" name="end" value="{{ end }}"></label>
+    <button type="submit">Show</button>
+    <button type="submit" name="format" value="csv">Download CSV</button>
+  </form>
+</section>
+
+<section class="card">
+  {% if entries %}
+  <table>
+    <tr><th>Date</th><th>Reference</th><th>Details</th><th class="amount">Debit</th><th class="amount">Credit</th><th class="amount">Balance</th></tr>
+    {% for e in entries %}
+    <tr>
+      <td>{{ e.created_at.strftime('%d %b %Y %H:%M') }}</td>
+      <td>{{ e.reference }}</td>
+      <td>{{ e.txn_type }}{% if e.description %} &middot; {{ e.description }}{% endif %}</td>
+      <td class="amount debit">{% if e.entry_type == 'DEBIT' %}{{ "{:,.2f}".format(e.amount) }}{% endif %}</td>
+      <td class="amount credit">{% if e.entry_type == 'CREDIT' %}{{ "{:,.2f}".format(e.amount) }}{% endif %}</td>
+      <td class="amount">{{ "{:,.2f}".format(e.balance_after) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No transactions in this period.</p>
+  {% endif %}
+</section>
+{% endblock %}
