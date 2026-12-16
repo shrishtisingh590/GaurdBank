@@ -1,4 +1,5 @@
 # Adds fake demo data. Run after loading schema.sql:  python seed.py
+import os
 import sys
 from decimal import Decimal
 
@@ -15,6 +16,8 @@ DEMO_USERS = [
     ("Ananya Iyer", "ananya@demo.local", "9000000003", "Ananya@1234", None, "PENDING"),
 ]
 DEMO_PIN = "1234"
+# set ADMIN_PASSWORD in .env when seeding a hosted copy, so the admin password isn't public
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "Admin@1234")
 OPENING_BALANCE = Decimal("25000.00")
 BANK_CAPITAL = Decimal("10000000.00")
 
@@ -48,7 +51,7 @@ def main():
 
         # bank reserve account, opening deposits come from here
         admin_id = add_user(cur, "Mini Bank Reserve", "admin@demo.local", "9000000000",
-                            "Admin@1234", None, "VERIFIED", role="admin")
+                            ADMIN_PASSWORD, None, "VERIFIED", role="admin")
         reserve_id = add_account(cur, admin_id, "500000000001", "reserve@minibank",
                                  "CURRENT", BANK_CAPITAL)
 
@@ -71,7 +74,7 @@ def main():
 
     conn.close()
     print("Seeded demo data. Demo logins:")
-    print("  admin@demo.local / Admin@1234")
+    print("  admin@demo.local / (ADMIN_PASSWORD, default Admin@1234)")
     for name, email, _, password, _, _ in DEMO_USERS:
         print(f"  {email} / {password}")
     print(f"Transaction PIN for all demo users: {DEMO_PIN}")
