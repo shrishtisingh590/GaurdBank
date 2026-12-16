@@ -1,6 +1,46 @@
 {% extends "base.html" %}
 {% block title %}Dashboard - Mini Bank{% endblock %}
 {% block content %}
-<h1>Welcome, {{ name }}</h1>
-<p>You are logged in.</p>
+<h1>Welcome, {{ user.full_name }}</h1>
+<p class="muted">{{ user.email }} &middot; KYC: {{ user.kyc_status }}</p>
+
+<section class="card">
+  <h2>Your accounts</h2>
+  <table>
+    <tr><th>Account number</th><th>Type</th><th>UPI ID</th><th>Status</th><th class="amount">Balance (&#8377;)</th></tr>
+    {% for acc in accounts %}
+    <tr>
+      <td>{{ acc.account_number }}</td>
+      <td>{{ acc.account_type }}</td>
+      <td>{{ acc.upi_id }}</td>
+      <td>{{ acc.status }}</td>
+      <td class="amount">{{ "{:,.2f}".format(acc.balance) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a href="{{ url_for('bank.transfer_money') }}">Send money</a></p>
+</section>
+
+<section class="card">
+  <h2>Recent activity</h2>
+  {% if entries %}
+  <table>
+    <tr><th>Date</th><th>Account</th><th>Details</th><th>Reference</th><th class="amount">Amount</th><th class="amount">Balance</th></tr>
+    {% for e in entries %}
+    <tr>
+      <td>{{ e.created_at.strftime('%d %b %Y %H:%M') }}</td>
+      <td>{{ e.account_number }}</td>
+      <td>{{ e.txn_type }}{% if e.description %} &middot; {{ e.description }}{% endif %}</td>
+      <td>{{ e.reference }}</td>
+      <td class="amount {{ e.entry_type|lower }}">
+        {{ '-' if e.entry_type == 'DEBIT' else '+' }}{{ "{:,.2f}".format(e.amount) }}
+      </td>
+      <td class="amount">{{ "{:,.2f}".format(e.balance_after) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No transactions yet.</p>
+  {% endif %}
+</section>
 {% endblock %}
