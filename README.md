@@ -1,7 +1,7 @@
 # mini-bank
 A small banking web app in Flask and MySQL with user accounts, a double-entry ledger and safe transfers. Built as a local lab for practising web app security testing.
 
-It runs on 127.0.0.1 only, so don't deploy it anywhere public.
+It runs on 127.0.0.1 for local use. There are notes below on putting the normal version online. The vulnerable test version must stay on your own machine.
 
 ## Features
 
@@ -101,6 +101,30 @@ On Linux or macOS the steps are the same, except: activate with `source .venv/bi
 - `RuntimeError: Set SECRET_KEY in your .env file`: `.env` is missing or `SECRET_KEY` is still `change-me`.
 - `ModuleNotFoundError: No module named 'flask'`: the venv isn't active, so activate it again.
 
-## To do
+## Hosting
 
-- Vulnerable version for testing + fixed version
+The app can run online with a free web host and a free MySQL database. This is only for the normal version on the `main` branch. Never host the vulnerable branch.
+
+The setup below uses Render for the web service and TiDB Cloud for the database. Both have a free plan. You make the accounts yourself.
+
+1. Database (TiDB Cloud)
+   - Sign up at tidbcloud.com and create a free Starter cluster.
+   - Open Connect and note the host, port (4000), user (looks like `xxxxxxxx.root`) and password. It needs TLS.
+   - Load the tables once. Set the same values in your `.env` with `DB_SSL=1`, then run `python init_db.py`. This reads `schema.sql` and creates the tables. `CREATE DATABASE` is skipped because the cluster already gives you a database; set `DB_NAME` to the database shown in Connect.
+   - Seed the demo data: `python seed.py`. Set `ADMIN_PASSWORD` first if you want a different admin password.
+
+2. Web service (Render)
+   - Push this repo to GitHub.
+   - Sign up at render.com and create a new Web Service from the repo. The free plan is fine.
+   - `render.yaml` already sets the build and start commands (`gunicorn app:app`) and most environment variables. Fill in the ones marked `sync: false`: `DB_HOST`, `DB_USER`, `DB_PASSWORD` (and `DB_NAME` if yours is not `minibank`). `SECRET_KEY` is generated for you.
+   - Deploy. The first request after it has been idle for a few minutes is slow because both free plans sleep.
+
+Notes:
+- TiDB does not enforce the `CHECK` constraints in `schema.sql` by default, so the Python checks in the app are what keep balances and amounts valid online.
+- Times on the host are UTC, so the late-night fraud rule and "today" limits use UTC there, not your local time.
+
+## Vulnerable version for testing
+
+The deliberately broken version lives on the `vulnerable` branch and is only for testing on your own machine. Switch to it with `git checkout vulnerable`. It refuses to start if it detects a host (it raises an error when `RENDER` or `BEHIND_PROXY` is set), and its `render.yaml` is removed, so it cannot be deployed by accident.
+
+Use it to practise finding and then fixing common web app flaws, and compare each one against the fixed code on `main`.
