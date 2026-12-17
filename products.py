@@ -19,6 +19,7 @@ LOAN_RATES = {6: Decimal("11.00"), 12: Decimal("11.50"), 24: Decimal("12.50"), 3
 MIN_PRINCIPAL = Decimal("1000.00")
 MAX_LOAN = Decimal("100000.00")
 RESERVE_ACCOUNT = "500000000001"  # the bank's own account, funds FD payouts and loans
+ADD_MONEY_DAILY_CAP = Decimal("50000.00")  # most a user can add to one account in a day
 
 
 def add_months(start, months):
@@ -243,3 +244,53 @@ def pay_emi(loan_id):
         conn.rollback()
         flash(str(err), "error")
     return redirect(url_for("products.loans"))
+
+
+@bp.route("/add-money", methods=["GET", "POST"])
+@login_required
+def add_money():
+    # simulated top-up: in a real bank this money would come in by UPI, another bank or a
+    # cash machine. here the bank's reserve pays it in through the ledger.
+    conn = get_db()
+    user_id = session["user_id"]
+
+    if request.method == "POST":
+        form = request.form
+        try:
+            amount = parse_amount(form.get("amount", ""))
+            with conn.cursor() as cur:
+                if own_account(cur, form.get("account_id"), user_id) is None:
+                    raise TransferError("Choose one of your own accounts.")
+                account_id = int(form.get("account_id"))
+                # lock the account so two requests can't both pass the daily cap
+                cur.execute("SELECT id FROM accounts WHERE id = %s FOR UPDATE", (account_id,))
+                cur.execute(
+                    "SELECT COALESCE(SUM(amount), 0) AS added FROM transactions "
+                    "WHERE to_account_id = %s AND txn_type = 'DEPOSIT' "
+                    "AND description = 'Added money' AND status = 'SUCCESS' "
+                    "AND created_at >= CURDATE()",
+                    (account_id,),
+                )
+                added_today = cur.fetchone()["added"]
+                if added_today + amount > ADD_MONEY_DAILY_CAP:
+                    left = ADD_MONEY_DAILY_CAP - added_today
+                    raise TransferError(f"You can add up to {ADD_MONEY_DAILY_CAP} a day. "
+                                        f"You can add {left} more today.")
+                reserve = reserve_account_id(cur)
+                if reserve is None:
+                    raise TransferError("Adding money isn't available right now.")
+                reference, _ = apply_transfer(cur, reserve, account_id, amount,
+                                              "DEPOSIT", "Added money")
+            audit(conn, user_id, "ADD_MONEY", f"ref={reference} amount={amount}")
+            conn.commit()
+            flash(f"Added {amount} to your account. Reference: {reference}", "success")
+            return redirect(url_for("bank.dashboard"))
+        except (TransferError, ValueError) as err:
+            conn.rollback()
+            flash(str(err) if isinstance(err, TransferError) else "Choose one of your own accounts.",
+                  "error")
+            return render_template("add_money.html", accounts=get_user_accounts(conn, user_id),
+                                   cap=ADD_MONEY_DAILY_CAP), 400
+
+    return render_template("add_money.html", accounts=get_user_accounts(conn, user_id),
+                           cap=ADD_MONEY_DAILY_CAP)

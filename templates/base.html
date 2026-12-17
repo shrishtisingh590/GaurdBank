@@ -12,6 +12,7 @@
     <nav>
       {% if session.get('user_id') %}
         <a href="{{ url_for('bank.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('products.add_money') }}">Add money</a>
         <a href="{{ url_for('bank.transfer_money') }}">Send money</a>
         <a href="{{ url_for('bank.upi_pay') }}">UPI pay</a>
         <a href="{{ url_for('products.deposits') }}">Deposits</a>

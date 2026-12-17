@@ -13,6 +13,7 @@ own machine, not used with real money.
 
 - Register, log in and log out, with hashed passwords and sessions
 - Accounts with an account number and a UPI ID
+- Add money: a simulated deposit paid in from the bank's reserve, up to 50,000 a day
 - Send money by account number, or pay by UPI ID
 - 4-digit transaction PIN on every payment, locked after 5 wrong tries
 - Daily transfer limit per account
@@ -66,7 +67,7 @@ mini-bank/
 
   auth.py           # register, login, logout          (routes)
   bank.py           # dashboard, transfer, UPI, PIN, KYC, statement, activity (routes)
-  products.py       # fixed deposits and loans          (routes)
+  products.py       # deposits, loans and add money     (routes)
   admin.py          # admin review pages                (routes)
 
   ledger.py         # double-entry money transfer        (service)

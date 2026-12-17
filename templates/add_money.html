@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Add money - Mini Bank{% endblock %}
+{% block content %}
+<h1>Add money</h1>
+<p class="muted">A simulated deposit. In a real bank this would come in by UPI, from another
+bank or at a cash machine. Here the bank pays it in, and it shows in your statement like any
+other deposit. You can add up to {{ "{:,.2f}".format(cap) }} a day to each account.</p>
+
+<section class="card">
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>To account
+      <select name="account_id" required>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}">{{ acc.account_number }} ({{ "{:,.2f}".format(acc.balance) }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Amount (&#8377;)
+      <input type="text" name="amount" inputmode="decimal" placeholder="5000" required>
+    </label>
+    <button type="submit">Add money</button>
+  </form>
+</section>
+{% endblock %}
