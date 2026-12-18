@@ -15,8 +15,8 @@ from helpers import check_csrf, get_csrf_token
 
 
 def create_app():
-    # templates and static files live in ../frontend after the folder split
-    frontend = os.path.join(os.path.dirname(__file__), "..", "frontend")
+    # templates and static files live in the Frontend folder, next to Backend
+    frontend = os.path.join(os.path.dirname(__file__), "..", "Frontend")
     app = Flask(__name__,
                 template_folder=os.path.join(frontend, "templates"),
                 static_folder=os.path.join(frontend, "static"))

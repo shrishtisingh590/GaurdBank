@@ -1,6 +1,6 @@
 """End-to-end tests for Mini Bank, run by GitHub Actions on every push.
 
-The workflow loads database/schema.sql and runs database/seed.py into a MySQL
+The workflow loads Backend/database/schema.sql and runs Backend/database/seed.py into a MySQL
 service first, so the demo users (priya/rahul/ananya) and the bank reserve
 already exist. Database settings come from the same environment variables the
 app reads (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME).
@@ -115,7 +115,7 @@ def test_split_by_upi_and_account_number(client):
     login(client, "priya@demo.local", "Priya@1234")
     resp = client.post("/split", data=dict(
         csrf_token=csrf(client, "/split"), description="CI dinner", amount="900",
-        receive_account_id=account_id("priya@demo.local"),
+        collect_id="priya@minibank",
         participants="rahul@minibank, 500000000103"), follow_redirects=True)
     assert "owes you 300.00" in resp.get_data(as_text=True)
 

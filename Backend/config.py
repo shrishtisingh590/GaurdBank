@@ -2,8 +2,8 @@ import os
 
 from dotenv import load_dotenv
 
-# .env sits at the project root, one level up from this backend/ folder
-load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
+# .env sits next to this file in the Backend folder (see .env.example)
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 
 class Config:

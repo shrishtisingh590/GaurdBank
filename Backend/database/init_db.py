@@ -6,8 +6,8 @@
 import os
 import sys
 
-# the app modules (db.py etc.) live in ../backend
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+# the app modules (db.py etc.) live in the Backend folder above
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from db import connect
 
 SCHEMA = os.path.join(os.path.dirname(__file__), "schema.sql")

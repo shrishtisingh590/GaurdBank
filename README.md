@@ -44,7 +44,7 @@ _Add screenshots here: the dashboard, sending money, the account statement and t
 - Account statement for any date range, downloadable as CSV or PDF
 - Fixed deposits with simple or compound interest and a maturity payout
 - Loans with a full EMI schedule and EMI payments from the account
-- Split bills: enter friends' UPI IDs or account numbers, split the total equally and collect each share through the ledger
+- Split bills: enter friends' UPI IDs or account numbers, split the total equally, and collect each share into your own UPI ID through the ledger
 - Currency exchange: buy and sell foreign currency against your rupee balance; mid rates come from a free public feed, refreshed once a day and cached in the database, with the bank's margin on top
 - Activity log of a user's own actions
 - Admin page: flagged transactions, KYC approval and the audit log
@@ -88,7 +88,7 @@ DEBIT and a CREDIT row for every movement, so the accounts always add up.
 
 ```
 mini-bank/
-  backend/              # all the Python
+  Backend/              # all the Python
     app.py              # creates the Flask app, security headers, CSRF
     config.py           # reads settings from .env
     db.py               # one MySQL connection per request
@@ -102,28 +102,26 @@ mini-bank/
     ledger.py           # double-entry money transfer        (service)
     finance.py          # interest and EMI maths             (service)
     fraud.py            # fraud rules                        (service)
+    database/           # the database
+      schema.sql        # creates the database and tables
+      upgrade.sql       # adds newer tables to a database already set up
+      init_db.py        # loads schema.sql on a hosted database
+      seed.py           # loads demo users and data
+    tests/              # automated tests
+      test_app.py       # end-to-end tests run on every push
+    requirements.txt    # Python packages
+    requirements-dev.txt  # the above plus pytest, for running the tests
+    .env.example        # sample settings to copy to .env
 
-  frontend/             # everything the browser sees
+  Frontend/             # everything the browser sees
     templates/          # Jinja2 HTML pages
     static/style.css    # white-and-blue styling
-
-  database/             # the database
-    schema.sql          # creates the database and tables
-    upgrade.sql         # adds newer tables to a database already set up
-    init_db.py          # loads schema.sql on a hosted database
-    seed.py             # loads demo users and data
-
-  tests/                # automated tests
-    test_app.py         # end-to-end tests run on every push
 
   .github/workflows/
     tests.yml           # GitHub Actions: load the database and run the tests
 
-  app.py                # entry point used by the host (Render)
-  requirements.txt      # Python packages
-  requirements-dev.txt  # the above plus pytest, for running the tests
-  render.yaml           # deploy settings for Render
-  .env.example          # sample settings to copy to .env
+  render.yaml           # deploy settings for Render (runs gunicorn in Backend)
+  README.md
 ```
 
 ## Getting started on Windows
@@ -139,7 +137,7 @@ Run these in the VS Code terminal (PowerShell).
 cd mini-bank
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r Backend/requirements.txt
 ```
 
 If PowerShell says running scripts is disabled, skip the activate line and use
@@ -153,10 +151,10 @@ full path (change 8.0 if your version is different):
 ```
 
 Enter the root password, then at the `mysql>` prompt (run it from the project folder so
-`database/schema.sql` is found):
+`Backend/database/schema.sql` is found):
 
 ```sql
-SOURCE database/schema.sql;
+SOURCE Backend/database/schema.sql;
 CREATE USER 'minibank_user'@'localhost' IDENTIFIED BY 'your-password';
 GRANT SELECT, INSERT, UPDATE, DELETE ON minibank.* TO 'minibank_user'@'localhost';
 FLUSH PRIVILEGES;
@@ -176,18 +174,18 @@ password from step 2. Leave the rest as it is.
 4. Add demo data
 
 ```
-python database/seed.py
+python Backend/database/seed.py
 ```
 
 5. Run
 
 ```
-python backend/app.py
+python Backend/app.py
 ```
 
 Open http://127.0.0.1:5000 and press Ctrl+C to stop. Next time you only need the activate
-line and `python backend/app.py`. To reset the data, run `SOURCE database/schema.sql;` in
-MySQL again and then `python database/seed.py`.
+line and `python Backend/app.py`. To reset the data, run `SOURCE Backend/database/schema.sql;` in
+MySQL again and then `python Backend/database/seed.py`.
 
 On Linux or macOS the steps are the same, except: activate with `source .venv/bin/activate`,
 use `python3` to make the venv, `cp .env.example .env`, and open MySQL with `mysql -u root -p`.
@@ -197,8 +195,8 @@ use `python3` to make the venv, `cp .env.example .env`, and open MySQL with `mys
 The tests need the database loaded and seeded (steps 2 and 4 above). Then:
 
 ```
-pip install -r requirements-dev.txt
-pytest tests/
+pip install -r Backend/requirements-dev.txt
+pytest Backend/tests/
 ```
 
 GitHub Actions runs these same tests on every push. It starts a fresh MySQL, loads the

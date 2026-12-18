@@ -4,8 +4,8 @@ services:
     name: mini-bank
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --chdir backend app:app --bind 0.0.0.0:$PORT --access-logfile - --error-logfile -
+    buildCommand: pip install -r Backend/requirements.txt
+    startCommand: gunicorn --chdir Backend app:app --bind 0.0.0.0:$PORT --access-logfile - --error-logfile -
     envVars:
       - key: SECRET_KEY
         generateValue: true

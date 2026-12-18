@@ -31,7 +31,7 @@ jobs:
       DB_NAME: minibank
       ADMIN_PASSWORD: Admin@1234
       FX_LIVE_RATES: 0
-      PYTHONPATH: backend:database
+      PYTHONPATH: Backend:Backend/database
 
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +41,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: pip install -r Backend/requirements-dev.txt
 
       - name: Wait for MySQL
         run: |
@@ -51,10 +51,10 @@ jobs:
           done
 
       - name: Load schema
-        run: mysql -h 127.0.0.1 -P 3306 -uroot -proot minibank < database/schema.sql
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -proot minibank < Backend/database/schema.sql
 
       - name: Seed demo data
-        run: python database/seed.py
+        run: python Backend/database/seed.py
 
       - name: Run tests
-        run: pytest -q tests/
+        run: pytest -q Backend/tests/
