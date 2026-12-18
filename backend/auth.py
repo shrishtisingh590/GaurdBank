@@ -1,5 +1,6 @@
 import re
 import secrets
+from decimal import Decimal, InvalidOperation
 
 import pymysql
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -7,12 +8,31 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import get_db
 from helpers import audit, recent_failures
+from ledger import TransferError, apply_transfer, parse_amount
+from products import ADD_MONEY_DAILY_CAP, reserve_account_id
 
 bp = Blueprint("auth", __name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")
 MAX_LOGIN_TRIES = 5
+OPENING_DEPOSIT_CAP = ADD_MONEY_DAILY_CAP  # same cap as Add money
+
+
+def parse_opening_deposit(raw):
+    # optional opening deposit on the register form: blank or 0 is allowed, up to the cap
+    raw = (raw or "").strip()
+    if raw == "":
+        return Decimal("0.00")
+    try:
+        if Decimal(raw) == 0:
+            return Decimal("0.00")
+    except InvalidOperation:
+        raise TransferError("Enter a valid opening deposit.")
+    amount = parse_amount(raw)  # rejects non-numbers, negatives, too many decimals, huge values
+    if amount > OPENING_DEPOSIT_CAP:
+        raise TransferError(f"Opening deposit can be at most {OPENING_DEPOSIT_CAP}.")
+    return amount
 
 # checked when email doesn't exist so the response time is the same
 DUMMY_HASH = generate_password_hash("not-a-real-password")
@@ -64,6 +84,11 @@ def register():
 
     form = request.form
     errors = validate_registration(form)
+    try:
+        opening = parse_opening_deposit(form.get("opening_deposit", ""))
+    except TransferError as err:
+        opening = Decimal("0.00")
+        errors.append(str(err))
     if errors:
         for e in errors:
             flash(e, "error")
@@ -73,7 +98,7 @@ def register():
     conn = get_db()
     try:
         with conn.cursor() as cur:
-            # user + account are saved together or not at all
+            # user + account (+ any opening deposit) are saved together or not at all
             cur.execute(
                 "INSERT INTO users (full_name, email, phone, password_hash) "
                 "VALUES (%s, %s, %s, %s)",
@@ -85,14 +110,29 @@ def register():
                 "INSERT INTO accounts (user_id, account_number, upi_id) VALUES (%s, %s, %s)",
                 (user_id, new_account_number(cur), new_upi_id(cur, email)),
             )
-        audit(conn, user_id, "REGISTER", f"email={email}")
+            account_id = cur.lastrowid
+            if opening > 0:
+                # the bank's reserve pays the opening deposit in through the ledger,
+                # exactly like Add money. a new account with no deposit simply starts at 0.
+                reserve = reserve_account_id(cur)
+                if reserve is None:
+                    raise TransferError("Opening deposit isn't available right now.")
+                apply_transfer(cur, reserve, account_id, opening, "DEPOSIT", "Opening deposit")
+        audit(conn, user_id, "REGISTER", f"email={email} opening={opening}")
         conn.commit()
     except pymysql.err.IntegrityError:
         conn.rollback()  # email or phone already used
         flash("An account with that email or phone already exists.", "error")
         return render_template("register.html", form=form), 400
+    except TransferError as err:
+        conn.rollback()
+        flash(str(err), "error")
+        return render_template("register.html", form=form), 400
 
-    flash("Account created. Please log in.", "success")
+    if opening > 0:
+        flash(f"Account created with an opening deposit of {opening}. Please log in.", "success")
+    else:
+        flash("Account created. Please log in.", "success")
     return redirect(url_for("auth.login"))
 
 

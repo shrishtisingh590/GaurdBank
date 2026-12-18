@@ -20,6 +20,10 @@
     <label>Confirm password
       <input type="password" name="confirm_password" minlength="8" required>
     </label>
+    <label>Opening deposit (&#8377;, optional)
+      <input type="text" name="opening_deposit" inputmode="decimal" value="{{ form.get('opening_deposit', '') }}" placeholder="0">
+    </label>
+    <p class="muted">Leave this at 0 to start empty and add money later.</p>
     <button type="submit">Register</button>
   </form>
   <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
