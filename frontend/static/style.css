@@ -48,12 +48,14 @@ h2 { font-size: 1.15rem; font-weight: 600; color: var(--navy); margin: 0 0 16px;
 /* forms */
 .form { display: grid; gap: 4px; }
 label { display: block; margin-bottom: 14px; font-size: 0.9rem; color: var(--muted); }
-input, select {
+input, select, textarea {
   display: block; width: 100%; padding: 10px 12px; margin-top: 6px;
   border: 1px solid var(--line); border-radius: 6px; font-size: 1rem;
   color: var(--ink); background: #fff;
+  font-family: inherit; box-sizing: border-box;
 }
-input:focus, select:focus { outline: none; border-color: var(--blue); }
+textarea { min-height: 84px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
 button {
   background: var(--navy); color: #fff; border: none; padding: 11px 22px;
   border-radius: 6px; font-size: 0.98rem; cursor: pointer; justify-self: start;
