@@ -281,19 +281,23 @@ def statement():
 def build_statement_pdf(account, entries, start, end):
     # a plain monthly statement; core fonts are latin-1, so amounts use "INR" not the rupee sign
     from fpdf import FPDF
+    from fpdf.enums import XPos, YPos
 
     def money(value):
         return "INR {:,.2f}".format(value)
+
+    def line(width, height, text):
+        pdf.cell(width, height, text, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     pdf = FPDF(orientation="L", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=12)
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 9, "Mini Bank - Account Statement", ln=1)
+    line(0, 9, "Mini Bank - Account Statement")
     pdf.set_font("Helvetica", "", 10)
-    pdf.cell(0, 6, f"Account {account['account_number']}  ({account['account_type']})", ln=1)
-    pdf.cell(0, 6, f"Period: {start} to {end}", ln=1)
+    line(0, 6, f"Account {account['account_number']}  ({account['account_type']})")
+    line(0, 6, f"Period: {start} to {end}")
     pdf.ln(2)
 
     widths = [34, 34, 22, 90, 30, 30, 32]
@@ -306,7 +310,8 @@ def build_statement_pdf(account, entries, start, end):
     pdf.set_font("Helvetica", "", 8)
     total_debit = total_credit = Decimal("0.00")
     if not entries:
-        pdf.cell(sum(widths), 7, "No transactions in this period.", border=1, ln=1)
+        pdf.cell(sum(widths), 7, "No transactions in this period.", border=1,
+                 new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     for e in entries:
         is_debit = e["entry_type"] == "DEBIT"
         if is_debit:
@@ -331,7 +336,7 @@ def build_statement_pdf(account, entries, start, end):
     pdf.cell(sum(widths[:4]), 7, "Totals", border=1)
     pdf.cell(widths[4], 7, money(total_debit), border=1)
     pdf.cell(widths[5], 7, money(total_credit), border=1)
-    pdf.cell(widths[6], 7, "", border=1, ln=1)
+    pdf.cell(widths[6], 7, "", border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     return pdf.output()
 
