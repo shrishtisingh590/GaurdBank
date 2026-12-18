@@ -6,6 +6,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import admin
 import auth
 import bank
+import forex
 import products
 import split
 import db
@@ -30,6 +31,7 @@ def create_app():
     app.register_blueprint(admin.bp)
     app.register_blueprint(products.bp)
     app.register_blueprint(split.bp)
+    app.register_blueprint(forex.bp)
 
     @app.before_request
     def csrf_protect():

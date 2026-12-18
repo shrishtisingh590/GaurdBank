@@ -7,6 +7,8 @@ CREATE DATABASE IF NOT EXISTS minibank
 USE minibank;
 
 -- Drop children first, then parents (because of the foreign keys)
+DROP TABLE IF EXISTS fx_holdings;
+DROP TABLE IF EXISTS fx_rates;
 DROP TABLE IF EXISTS bill_shares;
 DROP TABLE IF EXISTS bills;
 DROP TABLE IF EXISTS loan_emis;
@@ -54,7 +56,7 @@ CREATE TABLE accounts (
 CREATE TABLE transactions (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     reference        CHAR(16) NOT NULL UNIQUE,     -- shown to the customer
-    txn_type         ENUM('DEPOSIT', 'TRANSFER', 'UPI', 'FD_OPEN', 'FD_PAYOUT', 'LOAN', 'EMI') NOT NULL,
+    txn_type         ENUM('DEPOSIT', 'TRANSFER', 'UPI', 'FD_OPEN', 'FD_PAYOUT', 'LOAN', 'EMI', 'FX_BUY', 'FX_SELL') NOT NULL,
     from_account_id  INT NULL,
     to_account_id    INT NULL,
     amount           DECIMAL(15, 2) NOT NULL,
@@ -182,4 +184,27 @@ CREATE TABLE bill_shares (
     CONSTRAINT fk_share_debtor FOREIGN KEY (debtor_user_id) REFERENCES users (id),
     CONSTRAINT chk_share_amount CHECK (amount > 0),
     INDEX idx_share_debtor (debtor_user_id, status)
+) ENGINE=InnoDB;
+
+-- 11. fx_rates: reference exchange rates, INR per 1 unit of each currency (currency exchange)
+CREATE TABLE fx_rates (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    code            CHAR(3) NOT NULL UNIQUE,           -- USD, EUR, GBP, ...
+    name            VARCHAR(40) NOT NULL,
+    rate_inr        DECIMAL(12, 4) NOT NULL,           -- mid rate: INR for 1 unit of this currency
+    margin_percent  DECIMAL(5, 2) NOT NULL DEFAULT 1.00,  -- the bank's spread, added on buy and taken off on sell
+    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT chk_fx_rate CHECK (rate_inr > 0)
+) ENGINE=InnoDB;
+
+-- 12. fx_holdings: how many units of a foreign currency each user holds
+CREATE TABLE fx_holdings (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT NOT NULL,
+    code        CHAR(3) NOT NULL,
+    units       DECIMAL(18, 4) NOT NULL DEFAULT 0.0000,
+    CONSTRAINT fk_fx_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_fx_code FOREIGN KEY (code)    REFERENCES fx_rates (code),
+    CONSTRAINT chk_fx_units CHECK (units >= 0),
+    UNIQUE KEY uq_fx_holding (user_id, code)
 ) ENGINE=InnoDB;

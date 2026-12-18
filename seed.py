@@ -35,6 +35,27 @@ def add_user(cur, full_name, email, phone, password, pan, kyc, role="customer"):
     return cur.lastrowid
 
 
+# sample reference rates: INR per 1 unit of each currency (not a live market feed)
+FX_RATES = [
+    ("USD", "United States dollar", Decimal("83.5000")),
+    ("EUR", "Euro", Decimal("90.2000")),
+    ("GBP", "British pound", Decimal("105.7500")),
+    ("AED", "UAE dirham", Decimal("22.7500")),
+    ("SGD", "Singapore dollar", Decimal("62.3000")),
+    ("AUD", "Australian dollar", Decimal("55.1000")),
+    ("CAD", "Canadian dollar", Decimal("61.4000")),
+    ("JPY", "Japanese yen", Decimal("0.5600")),
+]
+
+
+def seed_fx_rates(cur):
+    for code, name, rate in FX_RATES:
+        cur.execute(
+            "INSERT INTO fx_rates (code, name, rate_inr, margin_percent) VALUES (%s, %s, %s, 1.00)",
+            (code, name, rate),
+        )
+
+
 def add_account(cur, user_id, number, upi_id, account_type="SAVINGS", balance=Decimal("0")):
     cur.execute(
         "INSERT INTO accounts (user_id, account_number, account_type, upi_id, balance) "
@@ -95,6 +116,7 @@ def main():
                             ADMIN_PASSWORD, None, "VERIFIED", role="admin")
         reserve_id = add_account(cur, admin_id, "500000000001", "reserve@minibank",
                                  "CURRENT", BANK_CAPITAL)
+        seed_fx_rates(cur)
 
         customers = []
         for i, (name, email, phone, password, pan, kyc) in enumerate(DEMO_USERS, start=1):
