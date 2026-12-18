@@ -11,12 +11,44 @@ from products import own_account
 bp = Blueprint("split", __name__)
 
 
-def other_customers(cur, user_id):
-    cur.execute(
-        "SELECT id, full_name FROM users WHERE role = 'customer' AND id <> %s ORDER BY full_name",
-        (user_id,),
-    )
-    return cur.fetchall()
+def parse_identifiers(raw):
+    """Pull UPI IDs or account numbers out of the box (commas or new lines)."""
+    parts = []
+    for chunk in raw.replace(",", "\n").splitlines():
+        value = chunk.strip()
+        if value:
+            parts.append(value)
+    # keep the order people typed, but drop repeats
+    seen = set()
+    cleaned = []
+    for value in parts:
+        key = value.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(value)
+    return cleaned
+
+
+def resolve_participants(cur, identifiers, creator_id):
+    """Turn each UPI ID / account number into a customer, or report what failed."""
+    found = {}
+    unknown = []
+    for value in identifiers:
+        cur.execute(
+            "SELECT a.user_id, u.full_name FROM accounts a JOIN users u ON u.id = a.user_id "
+            "WHERE (a.upi_id = %s OR a.account_number = %s) AND u.role = 'customer'",
+            (value, value),
+        )
+        row = cur.fetchone()
+        if row is None:
+            unknown.append(value)
+        elif row["user_id"] == creator_id:
+            raise TransferError("You cannot add your own account to the split.")
+        else:
+            found[row["user_id"]] = row["full_name"]
+    if unknown:
+        raise TransferError("No account found for: " + ", ".join(unknown))
+    return found
 
 
 def bills_i_created(cur, user_id):
@@ -52,7 +84,6 @@ def render_split(conn, user_id, status=200):
         page = render_template(
             "split.html",
             accounts=get_user_accounts(conn, user_id),
-            people=other_customers(cur, user_id),
             created=bills_i_created(cur, user_id),
             owed=what_i_owe(cur, user_id),
         )
@@ -79,21 +110,20 @@ def create_bill():
             raise TransferError("Give the bill a short description.")
         total = parse_amount(form.get("amount", ""))
 
-        # who it is split with (other registered users), plus the creator
-        try:
-            participant_ids = [int(p) for p in form.getlist("participants")]
-        except ValueError:
-            raise TransferError("Choose who to split with.")
+        # who it is split with: UPI IDs or account numbers typed into the box
+        identifiers = parse_identifiers(form.get("participants", ""))
+        if not identifiers:
+            raise TransferError("Enter the UPI IDs or account numbers to split with.")
 
         with conn.cursor() as cur:
             if own_account(cur, form.get("receive_account_id"), user_id) is None:
                 raise TransferError("Choose one of your own accounts to collect into.")
             receive_account_id = int(form.get("receive_account_id"))
 
-            valid_ids = {row["id"] for row in other_customers(cur, user_id)}
-            chosen = [pid for pid in dict.fromkeys(participant_ids) if pid in valid_ids]
+            people = resolve_participants(cur, identifiers, user_id)
+            chosen = list(people)
             if not chosen:
-                raise TransferError("Choose at least one person to split with.")
+                raise TransferError("Enter at least one person to split with.")
 
             # split the total equally; each other person owes an equal share and the
             # creator covers any rounding remainder (so the shares never add up to more).

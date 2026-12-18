@@ -6,7 +6,7 @@
 person owes an equal share, and when they pay, the money moves into your account through the
 normal ledger. You can send a reminder to anyone who hasn't paid yet.</p>
 
-{% if people and accounts %}
+{% if accounts %}
 <section class="card">
   <h2>New split</h2>
   <form method="post" action="{{ url_for('split.create_bill') }}" class="form">
@@ -24,12 +24,10 @@ normal ledger. You can send a reminder to anyone who hasn't paid yet.</p>
         {% endfor %}
       </select>
     </label>
-    <fieldset class="checkbox-group">
-      <legend>Split with (you are counted too)</legend>
-      {% for p in people %}
-      <label class="checkbox"><input type="checkbox" name="participants" value="{{ p.id }}"> {{ p.full_name }}</label>
-      {% endfor %}
-    </fieldset>
+    <label>Split with (you are counted too)
+      <textarea name="participants" rows="3" placeholder="ananya@minibank, 500000000102" required></textarea>
+    </label>
+    <p class="muted">Enter each person's UPI ID or account number, separated by commas or new lines.</p>
     <button type="submit">Create split</button>
   </form>
 </section>
