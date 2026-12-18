@@ -22,6 +22,7 @@ own machine, not used with real money.
 - Account statement for any date range, with CSV download
 - Fixed deposits with simple or compound interest and a maturity payout
 - Loans with a full EMI schedule and EMI payments from the account
+- Split bills: split a shared expense with other users and collect each share through the ledger
 - Activity log of a user's own actions
 - Admin page: flagged transactions, KYC approval and the audit log
 
@@ -43,7 +44,7 @@ own machine, not used with real money.
 Browser (HTML forms)
       |
       v
-Flask routes (blueprints: auth, bank, products, admin)
+Flask routes (blueprints: auth, bank, products, split, admin)
       |
       v
 Services (ledger, finance, fraud)   <- the money and interest logic
@@ -68,6 +69,7 @@ mini-bank/
   auth.py           # register, login, logout          (routes)
   bank.py           # dashboard, transfer, UPI, PIN, KYC, statement, activity (routes)
   products.py       # deposits, loans and add money     (routes)
+  split.py          # split a bill between users         (routes)
   admin.py          # admin review pages                (routes)
 
   ledger.py         # double-entry money transfer        (service)

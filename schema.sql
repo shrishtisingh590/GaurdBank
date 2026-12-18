@@ -7,6 +7,8 @@ CREATE DATABASE IF NOT EXISTS minibank
 USE minibank;
 
 -- Drop children first, then parents (because of the foreign keys)
+DROP TABLE IF EXISTS bill_shares;
+DROP TABLE IF EXISTS bills;
 DROP TABLE IF EXISTS loan_emis;
 DROP TABLE IF EXISTS loans;
 DROP TABLE IF EXISTS fixed_deposits;
@@ -148,4 +150,36 @@ CREATE TABLE loan_emis (
     paid_at         DATETIME NULL,
     CONSTRAINT fk_emi_loan FOREIGN KEY (loan_id) REFERENCES loans (id) ON DELETE CASCADE,
     UNIQUE KEY uq_emi (loan_id, emi_no)
+) ENGINE=InnoDB;
+
+-- 9. bills: an expense one user splits with others (split bills feature)
+CREATE TABLE bills (
+    id                  INT AUTO_INCREMENT PRIMARY KEY,
+    creator_user_id     INT NOT NULL,
+    receive_account_id  INT NOT NULL,                  -- the creator's account that collects the shares
+    description         VARCHAR(140) NOT NULL,
+    total_amount        DECIMAL(15, 2) NOT NULL,
+    status              ENUM('OPEN', 'SETTLED') NOT NULL DEFAULT 'OPEN',
+    created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_bill_creator FOREIGN KEY (creator_user_id)    REFERENCES users (id),
+    CONSTRAINT fk_bill_account FOREIGN KEY (receive_account_id) REFERENCES accounts (id),
+    CONSTRAINT chk_bill_total CHECK (total_amount > 0),
+    INDEX idx_bill_creator (creator_user_id)
+) ENGINE=InnoDB;
+
+-- 10. bill_shares: what each other person owes on a bill, and whether they have paid
+CREATE TABLE bill_shares (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    bill_id         INT NOT NULL,
+    debtor_user_id  INT NOT NULL,
+    amount          DECIMAL(15, 2) NOT NULL,
+    status          ENUM('UNPAID', 'PAID') NOT NULL DEFAULT 'UNPAID',
+    reference       CHAR(16) NULL,                     -- the transfer reference once this share is paid
+    reminded_at     DATETIME NULL,                     -- when the creator last nudged this person
+    reminder_count  INT NOT NULL DEFAULT 0,
+    paid_at         DATETIME NULL,
+    CONSTRAINT fk_share_bill   FOREIGN KEY (bill_id)        REFERENCES bills (id) ON DELETE CASCADE,
+    CONSTRAINT fk_share_debtor FOREIGN KEY (debtor_user_id) REFERENCES users (id),
+    CONSTRAINT chk_share_amount CHECK (amount > 0),
+    INDEX idx_share_debtor (debtor_user_id, status)
 ) ENGINE=InnoDB;

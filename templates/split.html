@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Split bills - Mini Bank{% endblock %}
+{% block content %}
+<h1>Split bills</h1>
+<p class="muted">Split a shared expense like dinner or rent with other Mini Bank users. Each
+person owes an equal share, and when they pay, the money moves into your account through the
+normal ledger. You can send a reminder to anyone who hasn't paid yet.</p>
+
+{% if people and accounts %}
+<section class="card">
+  <h2>New split</h2>
+  <form method="post" action="{{ url_for('split.create_bill') }}" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>What is it for
+      <input type="text" name="description" maxlength="140" placeholder="Dinner on Friday" required>
+    </label>
+    <label>Total amount (&#8377;)
+      <input type="text" name="amount" inputmode="decimal" placeholder="1200" required>
+    </label>
+    <label>Collect into
+      <select name="receive_account_id" required>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}">{{ acc.account_number }} ({{ "{:,.2f}".format(acc.balance) }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <fieldset class="checkbox-group">
+      <legend>Split with (you are counted too)</legend>
+      {% for p in people %}
+      <label class="checkbox"><input type="checkbox" name="participants" value="{{ p.id }}"> {{ p.full_name }}</label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Create split</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>What you owe</h2>
+  {% set owing = owed | selectattr('status', 'equalto', 'UNPAID') | list %}
+  {% if owing %}
+  <table>
+    <tr><th>From</th><th>For</th><th class="amount">You owe (&#8377;)</th><th>Pay</th></tr>
+    {% for s in owing %}
+    <tr>
+      <td>{{ s.creator_name }}{% if s.reminded_at %} <span class="muted">(reminded)</span>{% endif %}</td>
+      <td>{{ s.description }}</td>
+      <td class="amount">{{ "{:,.2f}".format(s.amount) }}</td>
+      <td>
+        <form method="post" action="{{ url_for('split.pay_share', share_id=s.share_id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="from_account_id" required>
+            {% for acc in accounts %}
+            <option value="{{ acc.id }}">{{ acc.account_number }}</option>
+            {% endfor %}
+          </select>
+          <input type="password" name="pin" inputmode="numeric" maxlength="4" placeholder="PIN" required>
+          <button type="submit">Pay</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">You don't owe anything right now.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Splits you created</h2>
+  {% if created %}
+  {% for bill in created %}
+  <div class="bill">
+    <h3>{{ bill.description }} &middot; {{ "{:,.2f}".format(bill.total_amount) }}
+      <span class="muted">({{ bill.status|lower }})</span></h3>
+    <table>
+      <tr><th>Person</th><th class="amount">Share (&#8377;)</th><th>Status</th><th></th></tr>
+      {% for s in bill.shares %}
+      <tr>
+        <td>{{ s.debtor_name }}</td>
+        <td class="amount">{{ "{:,.2f}".format(s.amount) }}</td>
+        <td>{{ s.status|lower }}{% if s.reminder_count %} &middot; reminded {{ s.reminder_count }}x{% endif %}</td>
+        <td>
+          {% if s.status == 'UNPAID' %}
+          <form method="post" action="{{ url_for('split.remind_share', share_id=s.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link-button">Remind</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="muted">You haven't created any splits yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
