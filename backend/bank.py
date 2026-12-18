@@ -268,8 +268,72 @@ def statement():
         return Response(out.getvalue(), mimetype="text/csv",
                         headers={"Content-Disposition": f"attachment; filename={filename}"})
 
+    if request.args.get("format") == "pdf":
+        pdf = build_statement_pdf(account, entries, start, end)
+        filename = f"statement_{account['account_number']}_{start}_{end}.pdf"
+        return Response(bytes(pdf), mimetype="application/pdf",
+                        headers={"Content-Disposition": f"attachment; filename={filename}"})
+
     return render_template("statement.html", accounts=accounts, account=account,
                            entries=entries, start=start, end=end)
+
+
+def build_statement_pdf(account, entries, start, end):
+    # a plain monthly statement; core fonts are latin-1, so amounts use "INR" not the rupee sign
+    from fpdf import FPDF
+
+    def money(value):
+        return "INR {:,.2f}".format(value)
+
+    pdf = FPDF(orientation="L", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=True, margin=12)
+    pdf.add_page()
+
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(0, 9, "Mini Bank - Account Statement", ln=1)
+    pdf.set_font("Helvetica", "", 10)
+    pdf.cell(0, 6, f"Account {account['account_number']}  ({account['account_type']})", ln=1)
+    pdf.cell(0, 6, f"Period: {start} to {end}", ln=1)
+    pdf.ln(2)
+
+    widths = [34, 34, 22, 90, 30, 30, 32]
+    headers = ["Date", "Reference", "Type", "Description", "Debit", "Credit", "Balance"]
+    pdf.set_font("Helvetica", "B", 9)
+    for w, h in zip(widths, headers):
+        pdf.cell(w, 7, h, border=1)
+    pdf.ln()
+
+    pdf.set_font("Helvetica", "", 8)
+    total_debit = total_credit = Decimal("0.00")
+    if not entries:
+        pdf.cell(sum(widths), 7, "No transactions in this period.", border=1, ln=1)
+    for e in entries:
+        is_debit = e["entry_type"] == "DEBIT"
+        if is_debit:
+            total_debit += e["amount"]
+        else:
+            total_credit += e["amount"]
+        desc = (e["description"] or "")[:48]
+        row = [
+            e["created_at"].strftime("%d %b %Y %H:%M"),
+            e["reference"],
+            e["txn_type"],
+            desc,
+            money(e["amount"]) if is_debit else "",
+            money(e["amount"]) if not is_debit else "",
+            money(e["balance_after"]),
+        ]
+        for w, value in zip(widths, row):
+            pdf.cell(w, 6, value, border=1)
+        pdf.ln()
+
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(sum(widths[:4]), 7, "Totals", border=1)
+    pdf.cell(widths[4], 7, money(total_debit), border=1)
+    pdf.cell(widths[5], 7, money(total_credit), border=1)
+    pdf.cell(widths[6], 7, "", border=1, ln=1)
+
+    return pdf.output()
 
 
 @bp.route("/activity")
