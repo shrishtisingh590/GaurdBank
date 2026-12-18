@@ -3,11 +3,15 @@
 {% block content %}
 <h1>Currency exchange</h1>
 <p class="muted">Buy foreign currency with rupees from one of your accounts, or sell it back.
-The rates below are sample reference rates stored in the bank's records, not a live market
-feed. The bank adds a small margin when you buy and takes the same margin when you sell.</p>
+The mid rates below come from a public rates feed and are refreshed once a day, then saved in
+the bank's records. The bank adds a small margin when you buy and takes the same margin when
+you sell.</p>
 
 <section class="card">
   <h2>Today's rates</h2>
+  {% if rates_updated %}
+  <p class="muted">Rates last updated {{ rates_updated.strftime("%d %b %Y") }}.</p>
+  {% endif %}
   {% if rates %}
   <table>
     <tr><th>Currency</th><th>Code</th><th class="amount">Buy (&#8377; per unit)</th><th class="amount">Sell (&#8377; per unit)</th></tr>

@@ -1,3 +1,5 @@
+import os
+from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -7,12 +9,64 @@ from helpers import audit, login_required
 from bank import check_pin, get_user_accounts
 from ledger import TransferError, apply_transfer
 from products import own_account, reserve_account_id
+from rates import fetch_rates
 
 bp = Blueprint("forex", __name__)
 
 INR = Decimal("0.01")
 UNITS = Decimal("0.0001")
 MAX_UNITS = Decimal("1000000")
+
+
+def live_rates_enabled():
+    # lets tests pin fixed rates, and lets the bank turn the live feed off
+    return os.environ.get("FX_LIVE_RATES", "1") != "0"
+
+
+def rates_need_refresh(cur):
+    cur.execute("SELECT MAX(updated_at) AS latest FROM fx_rates")
+    row = cur.fetchone()
+    latest = row["latest"] if row else None
+    if latest is None:
+        return True
+    # refresh once a day: stale if the newest saved rate wasn't updated today
+    return latest.date() < date.today()
+
+
+def refresh_rates(conn):
+    """Fetch today's rates from the live feed and save them.
+
+    Keeps the last saved rates if the feed is off, not due yet, or unreachable,
+    so the exchange page always has rates to show. The bank's margin is applied
+    later from margin_percent, so only the mid rate is updated here.
+    """
+    if not live_rates_enabled():
+        return 0
+    with conn.cursor() as cur:
+        if not rates_need_refresh(cur):
+            return 0
+        cur.execute("SELECT code FROM fx_rates")
+        codes = [r["code"] for r in cur.fetchall()]
+    if not codes:
+        return 0
+    live = fetch_rates(codes)
+    if not live:
+        return 0
+    with conn.cursor() as cur:
+        for code, value in live.items():
+            # set updated_at explicitly so the once-a-day guard holds even if the
+            # new mid rate happens to equal the saved one
+            cur.execute("UPDATE fx_rates SET rate_inr = %s, updated_at = NOW() WHERE code = %s",
+                        (value, code))
+    conn.commit()
+    return len(live)
+
+
+def rates_updated_on(conn):
+    with conn.cursor() as cur:
+        cur.execute("SELECT MAX(updated_at) AS latest FROM fx_rates")
+        row = cur.fetchone()
+    return row["latest"] if row else None
 
 
 def parse_units(text):
@@ -83,13 +137,19 @@ def render_exchange(conn, user_id, status=200):
     return render_template("exchange.html",
                            accounts=get_user_accounts(conn, user_id),
                            rates=list_rates(conn),
-                           holdings=list_holdings(conn, user_id)), status
+                           holdings=list_holdings(conn, user_id),
+                           rates_updated=rates_updated_on(conn)), status
 
 
 @bp.route("/exchange")
 @login_required
 def exchange():
     conn = get_db()
+    try:
+        refresh_rates(conn)
+    except Exception:
+        # a slow or broken feed must never break the page; keep the saved rates
+        conn.rollback()
     page, _ = render_exchange(conn, session["user_id"])
     return page
 

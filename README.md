@@ -23,7 +23,7 @@ own machine, not used with real money.
 - Fixed deposits with simple or compound interest and a maturity payout
 - Loans with a full EMI schedule and EMI payments from the account
 - Split bills: split a shared expense with other users and collect each share through the ledger
-- Currency exchange: buy and sell foreign currency against your rupee balance at stored rates
+- Currency exchange: buy and sell foreign currency against your rupee balance; mid rates come from a free public feed, refreshed once a day and cached in the database, with the bank's margin on top
 - Activity log of a user's own actions
 - Admin page: flagged transactions, KYC approval and the audit log
 
@@ -175,6 +175,8 @@ never pushed.
 | FLASK_DEBUG   | 1            | 1 while developing on your own machine                |
 | COOKIE_SECURE | 0            | 1 to send the cookie only over https                  |
 | BEHIND_PROXY  | 0            | 1 when running behind a host's proxy                  |
+| FX_LIVE_RATES | 1            | 1 to refresh exchange rates from the live feed, 0 to keep saved rates |
+| FX_RATES_URL  | (built-in)   | Override the rates feed URL (defaults to a free no-key service) |
 
 ## Demo accounts
 
