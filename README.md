@@ -18,16 +18,25 @@ own machine, not used with real money.
 
 ## Screenshots
 
-<!-- Replace these with your own screenshots once the app is running. -->
-_Add screenshots here: the dashboard, sending money, the account statement and the admin page._
+**Dashboard** — your accounts and recent activity at a glance.
 
-| Dashboard | Send money |
-|-----------|------------|
-| _screenshot_ | _screenshot_ |
+![Dashboard](Frontend/screenshots/dashboard.png)
 
-| Statement | Admin review |
-|-----------|--------------|
-| _screenshot_ | _screenshot_ |
+**Send money** — transfer by account number, confirmed with a transaction PIN.
+
+![Send money](Frontend/screenshots/send-money.png)
+
+**Account statement** — any date range, with CSV and PDF download.
+
+![Account statement](Frontend/screenshots/statement.png)
+
+**Split a bill** — enter friends' UPI IDs or account numbers and collect each share into your own UPI ID.
+
+![Split a bill](Frontend/screenshots/split-bills.png)
+
+**Buy currency** — buy foreign currency against your rupee balance at live rates.
+
+![Buy currency](Frontend/screenshots/buy-currency.png)
 
 ## Features
 
@@ -116,6 +125,7 @@ mini-bank/
   Frontend/             # everything the browser sees
     templates/          # Jinja2 HTML pages
     static/style.css    # white-and-blue styling
+    screenshots/        # images used in this README
 
   .github/workflows/
     tests.yml           # GitHub Actions: load the database and run the tests
