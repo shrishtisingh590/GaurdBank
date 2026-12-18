@@ -2,6 +2,13 @@
 
 A small banking web app built with Flask and MySQL.
 
+[![Tests](https://github.com/shrishtisingh590/miniBank/actions/workflows/tests.yml/badge.svg)](https://github.com/shrishtisingh590/miniBank/actions/workflows/tests.yml)
+
+**Live demo:** https://mini-bank-ih4k.onrender.com
+
+The demo runs on a free server, so the first page can take up to a minute to wake up. Sign in
+with one of the demo accounts listed below, or register your own and choose an opening balance.
+
 ## What it is
 
 mini-bank is a student project that models the core of a retail bank: accounts, money
@@ -9,23 +16,39 @@ transfers, UPI-style payments, fixed deposits and loans. Every rupee is tracked 
 double-entry ledger, so the books always balance. It is meant to be read and run on your
 own machine, not used with real money.
 
+## Screenshots
+
+<!-- Replace these with your own screenshots once the app is running. -->
+_Add screenshots here: the dashboard, sending money, the account statement and the admin page._
+
+| Dashboard | Send money |
+|-----------|------------|
+| _screenshot_ | _screenshot_ |
+
+| Statement | Admin review |
+|-----------|--------------|
+| _screenshot_ | _screenshot_ |
+
 ## Features
 
 - Register, log in and log out, with hashed passwords and sessions
+- Choose an opening deposit when you register, paid in from the bank's reserve
 - Accounts with an account number and a UPI ID
 - Add money: a simulated deposit paid in from the bank's reserve, up to 50,000 a day
 - Send money by account number, or pay by UPI ID
 - 4-digit transaction PIN on every payment, locked after 5 wrong tries
 - Daily transfer limit per account
 - Fraud checks: large, rapid or late-night transfers are flagged for an admin
+- Scam shield: the first payments to a brand-new payee are capped and flagged for a day, so a scam cannot drain an account in one go
 - KYC details (PAN, date of birth, address); transfers above 10,000 need verified KYC
-- Account statement for any date range, with CSV download
+- Account statement for any date range, downloadable as CSV or PDF
 - Fixed deposits with simple or compound interest and a maturity payout
 - Loans with a full EMI schedule and EMI payments from the account
-- Split bills: split a shared expense with other users and collect each share through the ledger
+- Split bills: enter friends' UPI IDs or account numbers, split the total equally and collect each share through the ledger
 - Currency exchange: buy and sell foreign currency against your rupee balance; mid rates come from a free public feed, refreshed once a day and cached in the database, with the bank's margin on top
 - Activity log of a user's own actions
 - Admin page: flagged transactions, KYC approval and the audit log
+- Automated tests that run on every push through GitHub Actions
 
 ## Tech stack
 
@@ -38,6 +61,9 @@ own machine, not used with real money.
 | Driver    | PyMySQL                  | Talks to MySQL from Python                  |
 | Frontend  | Plain HTML and CSS       | Simple pages, no JavaScript framework        |
 | Passwords | Werkzeug security        | Password and PIN hashing                     |
+| PDF       | fpdf2                    | Monthly statement downloads                  |
+| Testing   | pytest + GitHub Actions  | Automated tests on every push               |
+| Hosting   | Render + gunicorn        | The live demo                               |
 
 ## Architecture
 
@@ -87,7 +113,15 @@ mini-bank/
     init_db.py          # loads schema.sql on a hosted database
     seed.py             # loads demo users and data
 
+  tests/                # automated tests
+    test_app.py         # end-to-end tests run on every push
+
+  .github/workflows/
+    tests.yml           # GitHub Actions: load the database and run the tests
+
+  app.py                # entry point used by the host (Render)
   requirements.txt      # Python packages
+  requirements-dev.txt  # the above plus pytest, for running the tests
   render.yaml           # deploy settings for Render
   .env.example          # sample settings to copy to .env
 ```
@@ -157,6 +191,19 @@ MySQL again and then `python database/seed.py`.
 
 On Linux or macOS the steps are the same, except: activate with `source .venv/bin/activate`,
 use `python3` to make the venv, `cp .env.example .env`, and open MySQL with `mysql -u root -p`.
+
+## Running the tests
+
+The tests need the database loaded and seeded (steps 2 and 4 above). Then:
+
+```
+pip install -r requirements-dev.txt
+pytest tests/
+```
+
+GitHub Actions runs these same tests on every push. It starts a fresh MySQL, loads the
+schema, seeds the demo data and runs `pytest`, so the badge at the top shows whether the
+latest commit passed.
 
 ## Environment variables
 
