@@ -29,6 +29,22 @@ def parse_identifiers(raw):
     return cleaned
 
 
+def own_collect_account(cur, raw, user_id):
+    """Resolve the collector's UPI ID (or account number) to one of their OWN accounts.
+    The user_id check means a split can only ever collect into the signed-in user's account."""
+    value = (raw or "").strip()
+    if not value:
+        raise TransferError("Enter your UPI ID to collect into.")
+    cur.execute(
+        "SELECT id FROM accounts WHERE (upi_id = %s OR account_number = %s) AND user_id = %s",
+        (value, value, user_id),
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise TransferError("That UPI ID is not one of your own accounts.")
+    return row["id"]
+
+
 def resolve_participants(cur, identifiers, creator_id):
     """Turn each UPI ID / account number into a customer, or report what failed."""
     found = {}
@@ -116,9 +132,7 @@ def create_bill():
             raise TransferError("Enter the UPI IDs or account numbers to split with.")
 
         with conn.cursor() as cur:
-            if own_account(cur, form.get("receive_account_id"), user_id) is None:
-                raise TransferError("Choose one of your own accounts to collect into.")
-            receive_account_id = int(form.get("receive_account_id"))
+            receive_account_id = own_collect_account(cur, form.get("collect_id", ""), user_id)
 
             people = resolve_participants(cur, identifiers, user_id)
             chosen = list(people)
