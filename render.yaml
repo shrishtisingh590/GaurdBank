@@ -1,11 +1,11 @@
-# Render blueprint for the secure (main branch) version only.
+# Render blueprint: deploys Mini Bank on a free web service.
 services:
   - type: web
     name: mini-bank
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    startCommand: gunicorn --chdir backend app:app
     envVars:
       - key: SECRET_KEY
         generateValue: true

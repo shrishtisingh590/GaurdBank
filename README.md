@@ -62,29 +62,34 @@ DEBIT and a CREDIT row for every movement, so the accounts always add up.
 
 ```
 mini-bank/
-  app.py            # creates the Flask app, security headers, CSRF
-  config.py         # reads settings from .env
-  db.py             # one MySQL connection per request
-  helpers.py        # login check, CSRF, audit log
+  backend/              # all the Python
+    app.py              # creates the Flask app, security headers, CSRF
+    config.py           # reads settings from .env
+    db.py               # one MySQL connection per request
+    helpers.py          # login check, CSRF, audit log
+    auth.py             # register, login, logout          (routes)
+    bank.py             # dashboard, transfer, UPI, PIN, KYC, statement, activity (routes)
+    products.py         # deposits, loans and add money     (routes)
+    split.py            # split a bill between users         (routes)
+    forex.py            # buy and sell foreign currency      (routes)
+    admin.py            # admin review pages                (routes)
+    ledger.py           # double-entry money transfer        (service)
+    finance.py          # interest and EMI maths             (service)
+    fraud.py            # fraud rules                        (service)
 
-  auth.py           # register, login, logout          (routes)
-  bank.py           # dashboard, transfer, UPI, PIN, KYC, statement, activity (routes)
-  products.py       # deposits, loans and add money     (routes)
-  split.py          # split a bill between users         (routes)
-  forex.py          # buy and sell foreign currency      (routes)
-  admin.py          # admin review pages                (routes)
+  frontend/             # everything the browser sees
+    templates/          # Jinja2 HTML pages
+    static/style.css    # white-and-blue styling
 
-  ledger.py         # double-entry money transfer        (service)
-  finance.py        # interest and EMI maths             (service)
-  fraud.py          # fraud rules                        (service)
+  database/             # the database
+    schema.sql          # creates the database and tables
+    upgrade.sql         # adds newer tables to a database already set up
+    init_db.py          # loads schema.sql on a hosted database
+    seed.py             # loads demo users and data
 
-  schema.sql        # creates the database and tables
-  seed.py           # loads demo users and data
-  requirements.txt  # Python packages
-  .env.example      # sample settings to copy to .env
-
-  templates/        # Jinja2 HTML pages
-  static/style.css  # white-and-blue styling
+  requirements.txt      # Python packages
+  render.yaml           # deploy settings for Render
+  .env.example          # sample settings to copy to .env
 ```
 
 ## Getting started on Windows
@@ -114,10 +119,10 @@ full path (change 8.0 if your version is different):
 ```
 
 Enter the root password, then at the `mysql>` prompt (run it from the project folder so
-`schema.sql` is found):
+`database/schema.sql` is found):
 
 ```sql
-SOURCE schema.sql;
+SOURCE database/schema.sql;
 CREATE USER 'minibank_user'@'localhost' IDENTIFIED BY 'your-password';
 GRANT SELECT, INSERT, UPDATE, DELETE ON minibank.* TO 'minibank_user'@'localhost';
 FLUSH PRIVILEGES;
@@ -137,18 +142,18 @@ password from step 2. Leave the rest as it is.
 4. Add demo data
 
 ```
-python seed.py
+python database/seed.py
 ```
 
 5. Run
 
 ```
-python app.py
+python backend/app.py
 ```
 
 Open http://127.0.0.1:5000 and press Ctrl+C to stop. Next time you only need the activate
-line and `python app.py`. To reset the data, run `SOURCE schema.sql;` in MySQL again and then
-`python seed.py`.
+line and `python backend/app.py`. To reset the data, run `SOURCE database/schema.sql;` in
+MySQL again and then `python database/seed.py`.
 
 On Linux or macOS the steps are the same, except: activate with `source .venv/bin/activate`,
 use `python3` to make the venv, `cp .env.example .env`, and open MySQL with `mysql -u root -p`.
@@ -192,3 +197,5 @@ Created by `seed.py`. The transaction PIN for every demo user is `1234`.
 - **fixed_deposits** - deposits, with principal, rate, type and maturity amount
 - **loans** - loans, with principal, rate, EMI amount and outstanding balance
 - **loan_emis** - the repayment schedule, one row per month
+- **bills** / **bill_shares** - a split expense and what each person owes on it
+- **fx_rates** / **fx_holdings** - exchange rates and each user's foreign-currency balances

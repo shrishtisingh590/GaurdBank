@@ -15,7 +15,11 @@ from helpers import check_csrf, get_csrf_token
 
 
 def create_app():
-    app = Flask(__name__)
+    # templates and static files live in ../frontend after the folder split
+    frontend = os.path.join(os.path.dirname(__file__), "..", "frontend")
+    app = Flask(__name__,
+                template_folder=os.path.join(frontend, "templates"),
+                static_folder=os.path.join(frontend, "static"))
     app.config.from_object(Config)
 
     if not app.config["SECRET_KEY"] or app.config["SECRET_KEY"] == "change-me":

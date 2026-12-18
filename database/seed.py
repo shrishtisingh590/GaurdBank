@@ -1,8 +1,11 @@
-# Adds fake demo data. Run after loading schema.sql:  python seed.py
+# Adds fake demo data. Run after loading schema.sql:  python database/seed.py
 import os
 import sys
 from datetime import date, timedelta
 from decimal import Decimal
+
+# the app modules (db.py, ledger.py etc.) live in ../backend
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 from werkzeug.security import generate_password_hash
 
