@@ -1,7 +1,13 @@
 import secrets
 from decimal import Decimal, InvalidOperation
 
-from fraud import fraud_reasons
+from fraud import (
+    NEW_PAYEE_COOLING_HOURS,
+    NEW_PAYEE_FIRST_LIMIT,
+    NEW_PAYEE_WARN,
+    fraud_reasons,
+    is_protected_payee,
+)
 
 MAX_TRANSFER = Decimal("200000.00")
 
@@ -69,7 +75,18 @@ def apply_transfer(cur, from_account_id, to_account_id, amount,
         if sent_today + amount > sender["daily_limit"]:
             left = sender["daily_limit"] - sent_today
             raise TransferError(f"Daily limit reached. You can send {left} more today.")
+
+        # scam shield: new payees are capped for the first day
+        protected = is_protected_payee(cur, from_account_id, to_account_id)
+        if protected and amount > NEW_PAYEE_FIRST_LIMIT:
+            raise TransferError(
+                f"This is a new payee, so the first transfers are limited to "
+                f"{NEW_PAYEE_FIRST_LIMIT} for {NEW_PAYEE_COOLING_HOURS} hours. "
+                f"Send a smaller amount, or try again later once the payee is trusted."
+            )
         reasons = fraud_reasons(cur, from_account_id, amount)
+        if protected and amount >= NEW_PAYEE_WARN:
+            reasons.append("new payee")
 
     sender_after = sender["balance"] - amount
     receiver_after = receiver["balance"] + amount
