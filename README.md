@@ -2,7 +2,7 @@
 
 A small banking web app with a fraud analysis system, built with Flask and MySQL.
 
-[![Tests](https://github.com/shrishtisingh590/miniBank/actions/workflows/tests.yml/badge.svg)](https://github.com/shrishtisingh590/miniBank/actions/workflows/tests.yml)
+[![Tests](https://github.com/shrishtisingh590/GaurdBank/actions/workflows/tests.yml/badge.svg)](https://github.com/shrishtisingh590/GaurdBank/actions/workflows/tests.yml)
 
 **Live demo:** https://mini-bank-ih4k.onrender.com
 
@@ -46,6 +46,14 @@ own machine, not used with real money.
 **Admin login** — bank staff sign in on their own page, separate from customers, to reach the fraud dashboard.
 
 ![Admin login](Frontend/screenshots/admin-login.png)
+
+**Fraud dashboard** — today's payments and flags, and the review queue where an admin approves or reverses a flagged payment.
+
+![Fraud dashboard](Frontend/screenshots/fraud-dashboard.png)
+
+**Riskiest accounts** — accounts ranked by their highest risk score, and the panel to freeze or unfreeze an account.
+
+![Riskiest accounts](Frontend/screenshots/riskiest-accounts.png)
 
 ## Features
 
@@ -198,7 +206,7 @@ Run these in the VS Code terminal (PowerShell).
 1. Install packages
 
 ```
-cd GuardBank
+cd GaurdBank
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r Backend/requirements.txt
