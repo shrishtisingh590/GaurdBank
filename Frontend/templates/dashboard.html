@@ -6,6 +6,9 @@
 {% if not user.has_pin %}
 <p class="flash error">Set a <a href="{{ url_for('bank.set_pin') }}">transaction PIN</a> before sending money.</p>
 {% endif %}
+{% if accounts|selectattr('status', 'equalto', 'FROZEN')|list %}
+<p class="flash error">One of your accounts has been frozen by the bank after a fraud check, so it can't send or receive money for now.</p>
+{% endif %}
 
 <section class="card">
   <h2>Your accounts</h2>

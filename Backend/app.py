@@ -53,6 +53,8 @@ def create_app():
 
     @app.route("/")
     def index():
+        if session.get("role") == "admin":
+            return redirect(url_for("admin.home"))
         if "user_id" in session:
             return redirect(url_for("bank.dashboard"))
         return redirect(url_for("auth.login"))

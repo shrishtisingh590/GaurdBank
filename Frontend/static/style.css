@@ -93,3 +93,18 @@ tr:last-child td { border-bottom: none; }
 .inline-form select, .inline-form input { width: auto; margin-bottom: 0; }
 .bill { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 .bill:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+
+/* Admin fraud dashboard */
+button.danger { background: #b42318; }
+button.danger:hover { background: #912018; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 20px 0 24px; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.stat-value { display: block; font-size: 1.6rem; font-weight: 600; color: var(--navy); }
+.stat-label { color: var(--muted); font-size: 0.85rem; }
+.badge { display: inline-block; min-width: 34px; text-align: center; padding: 2px 8px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; }
+.badge.low { background: var(--blue-soft); color: var(--blue); }
+.badge.medium { background: #fff4e0; color: #8a5300; }
+.badge.high { background: var(--err-bg); color: var(--err-text); }
+.actions-row td { padding-top: 0; }
+.bar { display: inline-block; width: 70%; height: 10px; background: var(--blue-soft); border-radius: 5px; vertical-align: middle; margin-right: 8px; }
+.bar span { display: block; height: 100%; background: var(--blue); border-radius: 5px; }

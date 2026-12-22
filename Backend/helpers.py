@@ -4,13 +4,16 @@ from functools import wraps
 from flask import abort, flash, redirect, request, session, url_for
 
 
-# redirect to login page if not logged in
+# customer pages: redirect to login page if not logged in.
+# admins have their own login and pages, so they are sent back to the admin area.
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if "user_id" not in session:
             flash("Please log in first.", "error")
             return redirect(url_for("auth.login"))
+        if session.get("role") == "admin":
+            return redirect(url_for("admin.home"))
         return view(*args, **kwargs)
     return wrapped
 

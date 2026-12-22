@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Audit log - Mini Bank{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+
+<section class="card">
+  <h2>Admin actions (last 100)</h2>
+  <p class="muted">Every admin login, approval, reversal, freeze and KYC decision, with who did it and when. Rows are only ever added, never changed.</p>
+  {% if actions %}
+  <table>
+    <tr><th>Time</th><th>Admin</th><th>Action</th><th>On</th><th>Reason</th><th>IP</th></tr>
+    {% for a in actions %}
+    <tr>
+      <td>{{ a.created_at.strftime('%d %b %H:%M:%S') }}</td>
+      <td>{{ a.admin_email }}</td>
+      <td>{{ a.action }}</td>
+      <td>{{ a.target_type|lower }}{% if a.target_id %} #{{ a.target_id }}{% endif %}</td>
+      <td>{{ a.note or '' }}</td>
+      <td>{{ a.ip_address or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No admin actions yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Security events (last 50)</h2>
+  <table>
+    <tr><th>Time</th><th>User</th><th>Action</th><th>Details</th><th>IP</th></tr>
+    {% for l in logs %}
+    <tr>
+      <td>{{ l.created_at.strftime('%d %b %H:%M') }}</td>
+      <td>{{ l.email or '-' }}</td>
+      <td>{{ l.action }}</td>
+      <td>{{ l.details or '' }}</td>
+      <td>{{ l.ip_address or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

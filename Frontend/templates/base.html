@@ -10,7 +10,15 @@
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}">Mini Bank</a>
     <nav>
-      {% if session.get('user_id') %}
+      {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('admin.home') }}">Fraud dashboard</a>
+        <a href="{{ url_for('admin.kyc') }}">KYC</a>
+        <a href="{{ url_for('admin.audit_log') }}">Audit log</a>
+        <form method="post" action="{{ url_for('admin.logout') }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
+      {% elif session.get('user_id') %}
         <a href="{{ url_for('bank.dashboard') }}">Dashboard</a>
         <a href="{{ url_for('products.add_money') }}">Add money</a>
         <a href="{{ url_for('bank.transfer_money') }}">Send money</a>
@@ -23,9 +31,6 @@
         <a href="{{ url_for('bank.activity') }}">Activity</a>
         <a href="{{ url_for('bank.kyc') }}">KYC</a>
         <a href="{{ url_for('bank.set_pin') }}">PIN</a>
-        {% if session.get('role') == 'admin' %}
-          <a href="{{ url_for('admin.home') }}">Admin</a>
-        {% endif %}
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="link-button">Log out</button>

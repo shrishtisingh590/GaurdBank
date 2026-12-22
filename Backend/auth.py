@@ -162,6 +162,13 @@ def login():
         flash("Invalid email or password.", "error")
         return render_template("login.html"), 401
 
+    # admins sign in on their own page (/admin/login), never here
+    if user["role"] == "admin":
+        audit(conn, user["id"], "LOGIN_FAILED", "admin used the customer login")
+        conn.commit()
+        flash("Bank staff sign in on the admin login page.", "error")
+        return render_template("login.html"), 403
+
     # fresh session on login
     session.clear()
     session.permanent = True

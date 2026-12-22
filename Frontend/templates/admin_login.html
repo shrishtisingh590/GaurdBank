@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Admin login - Mini Bank{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Admin login</h1>
+  <p class="muted">For bank staff only. Customers sign in on the <a href="{{ url_for('auth.login') }}">customer login</a>.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Email
+      <input type="email" name="email" required autofocus>
+    </label>
+    <label>Password
+      <input type="password" name="password" required>
+    </label>
+    <button type="submit">Log in</button>
+  </form>
+</section>
+{% endblock %}

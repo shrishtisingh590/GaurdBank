@@ -1,75 +1,100 @@
 {% extends "base.html" %}
-{% block title %}Admin - Mini Bank{% endblock %}
+{% block title %}Fraud dashboard - Mini Bank{% endblock %}
 {% block content %}
-<h1>Admin</h1>
+<h1>Fraud dashboard</h1>
+<p class="muted">Every transfer and UPI payment gets a risk score from 0 to 100. Payments scoring {{ flag_score }} or more are flagged here for review.</p>
+
+<div class="stats">
+  <div class="stat"><span class="stat-value">{{ today.payments }}</span><span class="stat-label">Payments today</span></div>
+  <div class="stat"><span class="stat-value">{{ today.flagged }}</span><span class="stat-label">Flagged today ({{ flag_rate }}%)</span></div>
+  <div class="stat"><span class="stat-value">{{ waiting.n }}</span><span class="stat-label">Waiting for review (&#8377;{{ "{:,.0f}".format(waiting.amount) }})</span></div>
+  <div class="stat"><span class="stat-value">{{ frozen_count }}</span><span class="stat-label">Frozen accounts</span></div>
+</div>
 
 <section class="card">
-  <h2>Flagged transactions</h2>
-  {% if flagged %}
+  <h2>Review queue</h2>
+  {% if queue %}
   <table>
-    <tr><th>Date</th><th>Reference</th><th>From</th><th>To</th><th class="amount">Amount</th><th>Reason</th><th></th></tr>
-    {% for t in flagged %}
+    <tr><th>Date</th><th>Reference</th><th>From</th><th>To</th><th class="amount">Amount</th><th>Risk</th><th>Reasons</th></tr>
+    {% for t in queue %}
     <tr>
       <td>{{ t.created_at.strftime('%d %b %H:%M') }}</td>
       <td>{{ t.reference }}</td>
-      <td>{{ t.from_acc }}</td>
+      <td>{{ t.from_acc }}{% if t.from_status == 'FROZEN' %} <span class="badge high">frozen</span>{% endif %}</td>
       <td>{{ t.to_acc }}</td>
       <td class="amount">{{ "{:,.2f}".format(t.amount) }}</td>
-      <td>{{ t.flag_reason }}</td>
-      <td>
-        <form method="post" action="{{ url_for('admin.clear_flag', txn_id=t.id) }}">
+      <td><span class="badge {{ risk_level(t.risk_score) }}">{{ t.risk_score if t.risk_score is not none else '-' }}</span></td>
+      <td>{{ t.flag_reason or '' }}</td>
+    </tr>
+    <tr class="actions-row">
+      <td colspan="7">
+        <form method="post" class="inline-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit">Mark reviewed</button>
+          <input type="text" name="note" placeholder="Reason (for the audit log)" maxlength="255" required>
+          <button type="submit" formaction="{{ url_for('admin.approve', txn_id=t.id) }}">Approve</button>
+          <button type="submit" class="danger" formaction="{{ url_for('admin.reverse', txn_id=t.id) }}">Reverse</button>
         </form>
       </td>
     </tr>
     {% endfor %}
   </table>
   {% else %}
-  <p class="muted">Nothing flagged.</p>
+  <p class="muted">Nothing waiting for review.</p>
   {% endif %}
 </section>
 
 <section class="card">
-  <h2>KYC waiting for review</h2>
-  {% if kyc_queue %}
-  <table>
-    <tr><th>Name</th><th>Email</th><th>PAN</th><th>DOB</th><th>Address</th><th></th></tr>
-    {% for u in kyc_queue %}
+  <h2>Rules triggered (last {{ days }} days)</h2>
+  <table class="bars">
+    <tr><th>Rule</th><th>Points</th><th>Payments</th></tr>
+    {% for r in rules %}
     <tr>
-      <td>{{ u.full_name }}</td>
-      <td>{{ u.email }}</td>
-      <td>{{ u.pan_number }}</td>
-      <td>{{ u.date_of_birth }}</td>
-      <td>{{ u.address }}</td>
-      <td>
-        <form method="post" action="{{ url_for('admin.review_kyc', user_id=u.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" name="decision" value="VERIFIED">Approve</button>
-          <button type="submit" name="decision" value="REJECTED">Reject</button>
-        </form>
-      </td>
+      <td>{{ r.name }}</td>
+      <td>{{ r.points }}</td>
+      <td><div class="bar"><span style="width: {{ r.width }}%"></span></div> {{ r.count }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="card">
+  <h2>Riskiest accounts (last {{ days }} days)</h2>
+  {% if risky %}
+  <table>
+    <tr><th>Account</th><th>Owner</th><th>Highest score</th><th>Flagged</th><th>Payments scored</th><th>Status</th></tr>
+    {% for a in risky %}
+    <tr>
+      <td>{{ a.account_number }}</td>
+      <td>{{ a.full_name }}</td>
+      <td><span class="badge {{ risk_level(a.top_score) }}">{{ a.top_score }}</span></td>
+      <td>{{ a.flagged|int }}</td>
+      <td>{{ a.payments }}</td>
+      <td>{{ a.status }}</td>
     </tr>
     {% endfor %}
   </table>
   {% else %}
-  <p class="muted">No pending KYC.</p>
+  <p class="muted">No risky payments in this period.</p>
   {% endif %}
 </section>
 
 <section class="card">
-  <h2>Audit log (last 50)</h2>
+  <h2>Freeze or unfreeze an account</h2>
+  <p class="muted">A frozen account can't send or receive money until it is unfrozen. Flagged payments can still be reversed.</p>
+  <form method="post" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="account_number" placeholder="Account number" maxlength="12" required>
+    <input type="text" name="note" placeholder="Reason" maxlength="255" required>
+    <button type="submit" class="danger" formaction="{{ url_for('admin.freeze') }}">Freeze</button>
+    <button type="submit" formaction="{{ url_for('admin.unfreeze') }}">Unfreeze</button>
+  </form>
+  {% if frozen %}
   <table>
-    <tr><th>Time</th><th>User</th><th>Action</th><th>Details</th><th>IP</th></tr>
-    {% for l in logs %}
-    <tr>
-      <td>{{ l.created_at.strftime('%d %b %H:%M') }}</td>
-      <td>{{ l.email or '-' }}</td>
-      <td>{{ l.action }}</td>
-      <td>{{ l.details or '' }}</td>
-      <td>{{ l.ip_address or '' }}</td>
-    </tr>
+    <tr><th>Frozen account</th><th>Owner</th><th>Email</th></tr>
+    {% for a in frozen %}
+    <tr><td>{{ a.account_number }}</td><td>{{ a.full_name }}</td><td>{{ a.email }}</td></tr>
     {% endfor %}
   </table>
+  {% endif %}
 </section>
 {% endblock %}
