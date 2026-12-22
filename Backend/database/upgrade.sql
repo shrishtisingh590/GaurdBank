@@ -4,7 +4,7 @@
 --   mysql -u <user> -p < database/upgrade.sql
 -- or paste this whole file into your hosted database's SQL editor.
 
-USE minibank;
+USE guardbank;
 
 -- 1. allow the two currency-exchange transaction types on the existing table
 ALTER TABLE transactions

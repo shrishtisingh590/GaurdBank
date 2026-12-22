@@ -3,7 +3,7 @@
 -- Run it once:  mysql -u <user> -p < Backend/database/upgrade_fraud.sql
 -- or paste this whole file into your hosted database's SQL editor.
 
-USE minibank;
+USE guardbank;
 
 -- 1. reversal as a transaction type, and REVERSED as a status
 ALTER TABLE transactions

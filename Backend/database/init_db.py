@@ -2,7 +2,7 @@
 # Use it for a hosted database (needs a user that can create tables).
 # Locally, loading schema.sql with SOURCE as in the README is enough.
 #   python database/init_db.py
-# WARNING: this drops the existing minibank tables.
+# WARNING: this drops the existing guardbank tables.
 import os
 import sys
 

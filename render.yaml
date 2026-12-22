@@ -1,7 +1,7 @@
 # Render blueprint: deploys GuardBank on a free web service.
 services:
   - type: web
-    name: mini-bank
+    name: gaurdbank
     runtime: python
     plan: free
     buildCommand: pip install -r Backend/requirements.txt
@@ -18,7 +18,7 @@ services:
       - key: DB_PASSWORD
         sync: false
       - key: DB_NAME
-        value: minibank
+        value: guardbank
       - key: DB_SSL
         value: "1"
       - key: COOKIE_SECURE

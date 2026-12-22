@@ -227,8 +227,8 @@ Enter the root password, then at the `mysql>` prompt (run it from the project fo
 
 ```sql
 SOURCE Backend/database/schema.sql;
-CREATE USER 'minibank_user'@'localhost' IDENTIFIED BY 'your-password';
-GRANT SELECT, INSERT, UPDATE, DELETE ON minibank.* TO 'minibank_user'@'localhost';
+CREATE USER 'guardbank_user'@'localhost' IDENTIFIED BY 'your-password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON guardbank.* TO 'guardbank_user'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
@@ -285,9 +285,9 @@ never pushed.
 | SECRET_KEY    | (random hex) | Signs the session cookie. Generate your own.          |
 | DB_HOST       | 127.0.0.1    | MySQL host                                             |
 | DB_PORT       | 3306         | MySQL port                                            |
-| DB_USER       | minibank_user| MySQL user the app logs in as                         |
+| DB_USER       | guardbank_user | MySQL user the app logs in as                        |
 | DB_PASSWORD   | (your own)   | Password for that user                                |
-| DB_NAME       | minibank     | Database name                                         |
+| DB_NAME       | guardbank    | Database name                                         |
 | DB_SSL        | 0            | 1 for a hosted database that needs SSL                |
 | FLASK_DEBUG   | 1            | 1 while developing on your own machine                |
 | COOKIE_SECURE | 0            | 1 to send the cookie only over https                  |

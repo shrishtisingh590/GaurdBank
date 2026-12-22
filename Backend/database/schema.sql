@@ -1,10 +1,10 @@
 -- GuardBank database schema (MySQL 8 / MariaDB 10.5+)
 -- Load it with:  mysql -u root -p < schema.sql
--- WARNING: this drops and recreates the minibank tables.
+-- WARNING: this drops and recreates the guardbank tables.
 
-CREATE DATABASE IF NOT EXISTS minibank
+CREATE DATABASE IF NOT EXISTS guardbank
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE minibank;
+USE guardbank;
 
 -- Drop children first, then parents (because of the foreign keys)
 DROP TABLE IF EXISTS admin_actions;

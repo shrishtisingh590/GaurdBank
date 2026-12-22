@@ -13,7 +13,7 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: minibank
+          MYSQL_DATABASE: guardbank
         ports:
           - 3306:3306
         options: >-
@@ -28,7 +28,7 @@ jobs:
       DB_PORT: 3306
       DB_USER: root
       DB_PASSWORD: root
-      DB_NAME: minibank
+      DB_NAME: guardbank
       ADMIN_PASSWORD: Admin@1234
       FX_LIVE_RATES: 0
       PYTHONPATH: Backend:Backend/database
@@ -51,7 +51,7 @@ jobs:
           done
 
       - name: Load schema
-        run: mysql -h 127.0.0.1 -P 3306 -uroot -proot minibank < Backend/database/schema.sql
+        run: mysql -h 127.0.0.1 -P 3306 -uroot -proot guardbank < Backend/database/schema.sql
 
       - name: Seed demo data
         run: python Backend/database/seed.py
