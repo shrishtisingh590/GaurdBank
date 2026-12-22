@@ -4,13 +4,13 @@ A small banking web app with a fraud analysis system, built with Flask and MySQL
 
 [![Tests](https://github.com/shrishtisingh590/GaurdBank/actions/workflows/tests.yml/badge.svg)](https://github.com/shrishtisingh590/GaurdBank/actions/workflows/tests.yml)
 
-**Live demo:** https://mini-bank-ih4k.onrender.com
+**Live demo:** https://gaurdbank.onrender.com
 
 The demo runs on a free server, so the first page can take up to a minute to wake up. Sign in
 with a demo account, or register your own and choose an opening balance.
 
-- **Customer:** priya@demo.local / Priya@1234 at https://mini-bank-ih4k.onrender.com/login (PIN `1234`)
-- **Admin (fraud dashboard):** admin@demo.local / Admin@1234 at https://mini-bank-ih4k.onrender.com/admin/login
+- **Customer:** priya@demo.local / Priya@1234 at https://gaurdbank.onrender.com/login (PIN `1234`)
+- **Admin (fraud dashboard):** admin@demo.local / Admin@1234 at https://gaurdbank.onrender.com/admin/login
 
 ## What it is
 
