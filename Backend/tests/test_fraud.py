@@ -130,6 +130,22 @@ def test_one_weak_signal_alone_is_not_flagged():
     assert fraud.risk_score(["rapid transfers", "late night"]) >= fraud.FLAG_SCORE
 
 
+def test_late_night_uses_india_time():
+    assert fraud.now_in_india().utcoffset().total_seconds() == 5.5 * 3600
+
+
+def test_late_night_rule_fires_between_midnight_and_5_am_india_time(monkeypatch):
+    from datetime import datetime
+    _, sender = funded_customer()
+    conn = connect()
+    with conn.cursor() as cur:
+        monkeypatch.setattr(fraud, "now_in_india", lambda: datetime(2026, 12, 22, 1, 30, tzinfo=fraud.INDIA_TIME))
+        assert "late night" in fraud.fraud_reasons(cur, sender, Decimal("100"))
+        monkeypatch.setattr(fraud, "now_in_india", lambda: datetime(2026, 12, 22, 15, 0, tzinfo=fraud.INDIA_TIME))
+        assert "late night" not in fraud.fraud_reasons(cur, sender, Decimal("100"))
+    conn.close()
+
+
 def test_large_first_payment_to_new_payee_is_flagged_with_score():
     txn = flagged_payment()
     assert "new payee" in txn["flag_reason"]

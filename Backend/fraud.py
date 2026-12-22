@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 # Every payment (bank transfer or UPI) gets a risk score from 0 to 100. Each rule
@@ -18,7 +18,10 @@ FLAG_SCORE = 30
 LARGE_AMOUNT = Decimal("50000.00")
 RAPID_COUNT = 3       # 3 or more transfers...
 RAPID_MINUTES = 5     # ...in the last 5 minutes
-NIGHT_HOURS = range(0, 5)  # 12 am to 5 am
+NIGHT_HOURS = range(0, 5)  # 12 am to 5 am, India time
+# India time is UTC+5:30 all year (no daylight saving). The rule uses it directly,
+# because the live server (Render) runs on UTC and its own clock would be 5.5 hours behind.
+INDIA_TIME = timezone(timedelta(hours=5, minutes=30), "IST")
 
 # unusual amount: at least 5x the account's average payment over the last 90 days,
 # once it has a few payments to compare against
@@ -52,6 +55,10 @@ def is_protected_payee(cur, from_account_id, to_account_id):
         return True  # never paid before
     hours_since = (now_ts - first_paid).total_seconds() / 3600
     return hours_since < NEW_PAYEE_COOLING_HOURS
+
+
+def now_in_india():
+    return datetime.now(INDIA_TIME)
 
 
 def fraud_reasons(cur, account_id, amount, new_payee=False):
@@ -94,7 +101,7 @@ def fraud_reasons(cur, account_id, amount, new_payee=False):
     if cur.fetchone()["n"] >= RAPID_COUNT:
         reasons.append("rapid transfers")
 
-    if datetime.now().hour in NIGHT_HOURS:
+    if now_in_india().hour in NIGHT_HOURS:
         reasons.append("late night")
     return reasons
 

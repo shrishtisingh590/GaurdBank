@@ -94,7 +94,7 @@ more is flagged for review.
 | Wrong PIN attempts | 30     | 3 or more wrong PINs were entered in the 15 minutes before it       |
 | New payee          | 30     | it is 2,000 or more to someone this account has never paid, or first paid under 24 hours ago |
 | Rapid transfers    | 25     | the account made 3 or more payments in the last 5 minutes          |
-| Late night         | 15     | it is made between 12 am and 5 am                                   |
+| Late night         | 15     | it is made between 12 am and 5 am, India time                      |
 
 One weak signal on its own, like a single late-night payment, is recorded with its score but
 not flagged. Two together are. The scam shield still blocks more than 5,000 to a brand-new
