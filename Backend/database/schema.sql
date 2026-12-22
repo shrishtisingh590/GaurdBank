@@ -7,6 +7,7 @@ CREATE DATABASE IF NOT EXISTS minibank
 USE minibank;
 
 -- Drop children first, then parents (because of the foreign keys)
+DROP TABLE IF EXISTS admin_actions;
 DROP TABLE IF EXISTS fx_holdings;
 DROP TABLE IF EXISTS fx_rates;
 DROP TABLE IF EXISTS bill_shares;
@@ -56,19 +57,25 @@ CREATE TABLE accounts (
 CREATE TABLE transactions (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     reference        CHAR(16) NOT NULL UNIQUE,     -- shown to the customer
-    txn_type         ENUM('DEPOSIT', 'TRANSFER', 'UPI', 'FD_OPEN', 'FD_PAYOUT', 'LOAN', 'EMI', 'FX_BUY', 'FX_SELL') NOT NULL,
+    txn_type         ENUM('DEPOSIT', 'TRANSFER', 'UPI', 'FD_OPEN', 'FD_PAYOUT', 'LOAN', 'EMI', 'FX_BUY', 'FX_SELL', 'REVERSAL') NOT NULL,
     from_account_id  INT NULL,
     to_account_id    INT NULL,
     amount           DECIMAL(15, 2) NOT NULL,
-    status           ENUM('PENDING', 'SUCCESS', 'FAILED', 'FLAGGED') NOT NULL DEFAULT 'PENDING',
+    status           ENUM('PENDING', 'SUCCESS', 'FAILED', 'FLAGGED', 'REVERSED') NOT NULL DEFAULT 'PENDING',
     description      VARCHAR(140) NULL,
-    flag_reason      VARCHAR(255) NULL,             -- filled when a fraud rule matches
+    flag_reason      VARCHAR(255) NULL,             -- the fraud rules this payment matched
+    risk_score       TINYINT UNSIGNED NULL,         -- 0 to 100, set on transfers and UPI payments
+    reviewed_by      INT NULL,                      -- the admin who approved or reversed it
+    reviewed_at      DATETIME NULL,
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_txn_from FOREIGN KEY (from_account_id) REFERENCES accounts (id),
     CONSTRAINT fk_txn_to   FOREIGN KEY (to_account_id)   REFERENCES accounts (id),
+    CONSTRAINT fk_txn_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id),
     CONSTRAINT chk_amount_positive CHECK (amount > 0),
+    CONSTRAINT chk_risk_score CHECK (risk_score <= 100),
     INDEX idx_txn_from (from_account_id, created_at),
-    INDEX idx_txn_to   (to_account_id, created_at)
+    INDEX idx_txn_to   (to_account_id, created_at),
+    INDEX idx_txn_status (status, created_at)
 ) ENGINE=InnoDB;
 
 -- 4. ledger_entries: double-entry bookkeeping (the "how the money moved")
@@ -207,4 +214,19 @@ CREATE TABLE fx_holdings (
     CONSTRAINT fk_fx_code FOREIGN KEY (code)    REFERENCES fx_rates (code),
     CONSTRAINT chk_fx_units CHECK (units >= 0),
     UNIQUE KEY uq_fx_holding (user_id, code)
+) ENGINE=InnoDB;
+
+-- 13. admin_actions: every action an admin takes (who, what, on which record, when).
+-- The app only ever inserts here, it never updates or deletes a row.
+CREATE TABLE admin_actions (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id     INT NOT NULL,
+    action       VARCHAR(40) NOT NULL,              -- e.g. REVERSE_TXN, FREEZE_ACCOUNT
+    target_type  ENUM('TRANSACTION', 'ACCOUNT', 'USER', 'SESSION') NOT NULL,
+    target_id    INT NULL,
+    note         VARCHAR(255) NULL,                 -- the reason the admin typed
+    ip_address   VARCHAR(45) NULL,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_action_admin FOREIGN KEY (admin_id) REFERENCES users (id),
+    INDEX idx_action_time (created_at)
 ) ENGINE=InnoDB;

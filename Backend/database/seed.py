@@ -137,6 +137,8 @@ def main():
     transfer(conn, priya, rahul, Decimal("1500.00"), description="Dinner split")
     transfer(conn, rahul, ananya, Decimal("750.50"), description="Book money")
     transfer(conn, ananya, priya, Decimal("200.00"), description="Coffee")
+    # a large first payment to a new payee, so the fraud dashboard has something to review
+    transfer(conn, ananya, rahul, Decimal("4500.00"), description="Concert tickets")
 
     # a matured deposit to claim, and a loan to pay EMIs on
     open_demo_fd(conn, reserve_id, priya_id, priya)

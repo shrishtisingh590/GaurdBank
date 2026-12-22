@@ -2,11 +2,12 @@ import secrets
 from decimal import Decimal, InvalidOperation
 
 from fraud import (
+    FLAG_SCORE,
     NEW_PAYEE_COOLING_HOURS,
     NEW_PAYEE_FIRST_LIMIT,
-    NEW_PAYEE_WARN,
     fraud_reasons,
     is_protected_payee,
+    risk_score,
 )
 
 MAX_TRANSFER = Decimal("200000.00")
@@ -57,12 +58,17 @@ def apply_transfer(cur, from_account_id, to_account_id, amount,
 
     if sender is None or receiver is None:
         raise TransferError("Account not found.")
-    if sender["status"] != "ACTIVE" or receiver["status"] != "ACTIVE":
+    # a reversal (admin sending a flagged payment back) still works on a frozen account,
+    # so the bank can freeze a suspect account first and then pull the money back
+    allowed = ("ACTIVE", "FROZEN") if txn_type == "REVERSAL" else ("ACTIVE",)
+    if sender["status"] not in allowed or receiver["status"] not in allowed:
+        if "FROZEN" in (sender["status"], receiver["status"]):
+            raise TransferError("One of the accounts is frozen by the bank.")
         raise TransferError("One of the accounts is not active.")
     if sender["balance"] < amount:
         raise TransferError("Insufficient balance.")
 
-    reasons = []
+    reasons, score = [], None
     if txn_type in ("TRANSFER", "UPI"):
         # daily limit: total sent today + this amount
         cur.execute(
@@ -84,9 +90,8 @@ def apply_transfer(cur, from_account_id, to_account_id, amount,
                 f"{NEW_PAYEE_FIRST_LIMIT} for {NEW_PAYEE_COOLING_HOURS} hours. "
                 f"Send a smaller amount, or try again later once the payee is trusted."
             )
-        reasons = fraud_reasons(cur, from_account_id, amount)
-        if protected and amount >= NEW_PAYEE_WARN:
-            reasons.append("new payee")
+        reasons = fraud_reasons(cur, from_account_id, amount, new_payee=protected)
+        score = risk_score(reasons)
 
     sender_after = sender["balance"] - amount
     receiver_after = receiver["balance"] + amount
@@ -113,9 +118,10 @@ def apply_transfer(cur, from_account_id, to_account_id, amount,
          txn_id, to_account_id, amount, receiver_after),
     )
 
-    status = "FLAGGED" if reasons else "SUCCESS"
-    cur.execute("UPDATE transactions SET status = %s, flag_reason = %s WHERE id = %s",
-                (status, ", ".join(reasons) or None, txn_id))
+    status = "FLAGGED" if score is not None and score >= FLAG_SCORE else "SUCCESS"
+    cur.execute("UPDATE transactions SET status = %s, flag_reason = %s, risk_score = %s "
+                "WHERE id = %s",
+                (status, ", ".join(reasons) or None, score, txn_id))
     return reference, status
 
 
