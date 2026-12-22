@@ -1,6 +1,6 @@
-# mini-bank
+# GuardBank
 
-A small banking web app built with Flask and MySQL.
+A small banking web app with a fraud analysis system, built with Flask and MySQL.
 
 [![Tests](https://github.com/shrishtisingh590/miniBank/actions/workflows/tests.yml/badge.svg)](https://github.com/shrishtisingh590/miniBank/actions/workflows/tests.yml)
 
@@ -8,12 +8,15 @@ A small banking web app built with Flask and MySQL.
 
 The demo runs on a free server, so the first page can take up to a minute to wake up. Sign in
 with one of the demo accounts listed below, or register your own and choose an opening balance.
+Bank staff sign in separately at `/admin/login`.
 
 ## What it is
 
-mini-bank is a student project that models the core of a retail bank: accounts, money
+GuardBank is a student project that models the core of a retail bank: accounts, money
 transfers, UPI-style payments, fixed deposits and loans. Every rupee is tracked with a
-double-entry ledger, so the books always balance. It is meant to be read and run on your
+double-entry ledger, so the books always balance. On top of that sits a fraud analysis
+system: every payment gets a risk score, risky ones are flagged, and bank staff review them
+from their own admin area. It is meant to be read and run on your
 own machine, not used with real money.
 
 ## Screenshots
@@ -47,7 +50,7 @@ own machine, not used with real money.
 - Send money by account number, or pay by UPI ID
 - 4-digit transaction PIN on every payment, locked after 5 wrong tries
 - Daily transfer limit per account
-- Fraud checks: large, rapid or late-night transfers are flagged for an admin
+- Fraud analysis: every transfer and UPI payment gets a risk score from 0 to 100, with the reasons, and risky ones are flagged for review (see [How the fraud system works](#how-the-fraud-system-works))
 - Scam shield: the first payments to a brand-new payee are capped and flagged for a day, so a scam cannot drain an account in one go
 - KYC details (PAN, date of birth, address); transfers above 10,000 need verified KYC
 - Account statement for any date range, downloadable as CSV or PDF
@@ -56,8 +59,51 @@ own machine, not used with real money.
 - Split bills: enter friends' UPI IDs or account numbers, split the total equally, and collect each share into your own UPI ID through the ledger
 - Currency exchange: buy and sell foreign currency against your rupee balance; mid rates come from a free public feed, refreshed once a day and cached in the database, with the bank's margin on top
 - Activity log of a user's own actions
-- Admin page: flagged transactions, KYC approval and the audit log
+- Separate admin login at `/admin/login`: customers can't use it, admins can't use the customer login, and admin sessions time out after 15 idle minutes
+- Fraud dashboard: payments and flags today, a review queue, a chart of which rules fire most and the riskiest accounts
+- Admin actions: approve or reverse a flagged payment, and freeze or unfreeze an account
+- Admin audit log: every admin action saved with who, what, on which record, the reason and when
+- KYC approval page for admins
 - Automated tests that run on every push through GitHub Actions
+
+## How the fraud system works
+
+Every bank transfer and UPI payment is checked by `fraud.py` inside the same database
+transaction that moves the money. Each rule that matches adds points to a risk score, capped
+at 100. The score and the reasons are saved on the transaction, and a payment scoring 30 or
+more is flagged for review.
+
+| Rule               | Points | Matches when                                                        |
+|--------------------|--------|---------------------------------------------------------------------|
+| Large amount       | 40     | the payment is 50,000 or more                                       |
+| Unusual amount     | 35     | it is at least 5x the account's average payment over 90 days (needs 3 earlier payments, and 5,000 or more) |
+| Wrong PIN attempts | 30     | 3 or more wrong PINs were entered in the 15 minutes before it       |
+| New payee          | 30     | it is 2,000 or more to someone this account has never paid, or first paid under 24 hours ago |
+| Rapid transfers    | 25     | the account made 3 or more payments in the last 5 minutes          |
+| Late night         | 15     | it is made between 12 am and 5 am                                   |
+
+One weak signal on its own, like a single late-night payment, is recorded with its score but
+not flagged. Two together are. The scam shield still blocks more than 5,000 to a brand-new
+payee outright.
+
+Flagged payments go through, but stay in the admin review queue until an admin acts:
+
+- **Approve** marks the payment as reviewed.
+- **Reverse** sends the money back: the receiver's account pays the same amount back to the
+  sender through the ledger (a REVERSAL transaction with its own DEBIT and CREDIT rows), and
+  the original payment is marked REVERSED. If the receiver has already moved the money on,
+  the reversal is refused and nothing changes.
+- **Freeze** stops an account from sending or receiving money. A reversal still works on a
+  frozen account, so a suspect account can be frozen first and the money pulled back after.
+
+Every admin action needs a short reason and is written to the `admin_actions` table with the
+admin, the record, the reason, the IP address and the time. The app only ever inserts rows
+there.
+
+If your database was set up before the fraud system was added, run
+`Backend/database/upgrade_fraud.sql` once (or paste it into your hosted database's SQL
+editor). It adds the new columns and table, keeps your data, and gives older transfers a
+score from the rules they already matched.
 
 ## Tech stack
 
@@ -96,7 +142,7 @@ DEBIT and a CREDIT row for every movement, so the accounts always add up.
 ## Project structure
 
 ```
-mini-bank/
+GuardBank/
   Backend/              # all the Python
     app.py              # creates the Flask app, security headers, CSRF
     config.py           # reads settings from .env
@@ -107,17 +153,19 @@ mini-bank/
     products.py         # deposits, loans and add money     (routes)
     split.py            # split a bill between users         (routes)
     forex.py            # buy and sell foreign currency      (routes)
-    admin.py            # admin review pages                (routes)
+    admin.py            # admin login, fraud dashboard, reviews, freeze, audit log (routes)
     ledger.py           # double-entry money transfer        (service)
     finance.py          # interest and EMI maths             (service)
-    fraud.py            # fraud rules                        (service)
+    fraud.py            # fraud rules and risk score         (service)
     database/           # the database
       schema.sql        # creates the database and tables
       upgrade.sql       # adds newer tables to a database already set up
+      upgrade_fraud.sql # adds the fraud analysis columns and admin_actions table
       init_db.py        # loads schema.sql on a hosted database
       seed.py           # loads demo users and data
     tests/              # automated tests
       test_app.py       # end-to-end tests run on every push
+      test_fraud.py     # admin login, risk score, rules and admin actions
     requirements.txt    # Python packages
     requirements-dev.txt  # the above plus pytest, for running the tests
     .env.example        # sample settings to copy to .env
@@ -144,7 +192,7 @@ Run these in the VS Code terminal (PowerShell).
 1. Install packages
 
 ```
-cd mini-bank
+cd GuardBank
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r Backend/requirements.txt
@@ -244,6 +292,8 @@ Created by `seed.py`. The transaction PIN for every demo user is `1234`.
 | Customer | ananya@demo.local | Ananya@1234 |
 | Admin    | admin@demo.local  | Admin@1234  |
 
+The admin signs in at http://127.0.0.1:5000/admin/login, not on the customer login page.
+
 ## Database tables
 
 - **users** - one row per person, with login details, KYC fields and the PIN hash
@@ -251,6 +301,7 @@ Created by `seed.py`. The transaction PIN for every demo user is `1234`.
 - **transactions** - one row per money movement (the "what happened")
 - **ledger_entries** - the matching DEBIT and CREDIT rows (the "how money moved")
 - **audit_log** - security events such as logins and failed PINs
+- **admin_actions** - every admin action: who, what, on which record, the reason and when
 - **fixed_deposits** - deposits, with principal, rate, type and maturity amount
 - **loans** - loans, with principal, rate, EMI amount and outstanding balance
 - **loan_emis** - the repayment schedule, one row per month
