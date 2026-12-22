@@ -7,8 +7,10 @@ A small banking web app with a fraud analysis system, built with Flask and MySQL
 **Live demo:** https://mini-bank-ih4k.onrender.com
 
 The demo runs on a free server, so the first page can take up to a minute to wake up. Sign in
-with one of the demo accounts listed below, or register your own and choose an opening balance.
-Bank staff sign in separately at `/admin/login`.
+with a demo account, or register your own and choose an opening balance.
+
+- **Customer:** priya@demo.local / Priya@1234 at https://mini-bank-ih4k.onrender.com/login (PIN `1234`)
+- **Admin (fraud dashboard):** admin@demo.local / Admin@1234 at https://mini-bank-ih4k.onrender.com/admin/login
 
 ## What it is
 
@@ -40,6 +42,10 @@ own machine, not used with real money.
 **Buy currency** — buy foreign currency against your rupee balance at live rates.
 
 ![Buy currency](Frontend/screenshots/buy-currency.png)
+
+**Admin login** — bank staff sign in on their own page, separate from customers, to reach the fraud dashboard.
+
+![Admin login](Frontend/screenshots/admin-login.png)
 
 ## Features
 
@@ -283,16 +289,16 @@ never pushed.
 
 ## Demo accounts
 
-Created by `seed.py`. The transaction PIN for every demo user is `1234`.
+Created by `seed.py`. The transaction PIN for every demo customer is `1234`.
 
-| Role     | Email             | Password    |
-|----------|-------------------|-------------|
-| Customer | priya@demo.local  | Priya@1234  |
-| Customer | rahul@demo.local  | Rahul@1234  |
-| Customer | ananya@demo.local | Ananya@1234 |
-| Admin    | admin@demo.local  | Admin@1234  |
+| Role     | Email             | Password    | Sign in at     |
+|----------|-------------------|-------------|----------------|
+| Customer | priya@demo.local  | Priya@1234  | `/login`       |
+| Customer | rahul@demo.local  | Rahul@1234  | `/login`       |
+| Customer | ananya@demo.local | Ananya@1234 | `/login`       |
+| Admin    | admin@demo.local  | Admin@1234  | `/admin/login` |
 
-The admin signs in at http://127.0.0.1:5000/admin/login, not on the customer login page.
+The admin can only sign in on the admin login page, and customers only on the customer one.
 
 ## Database tables
 
