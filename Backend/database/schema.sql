@@ -1,4 +1,4 @@
--- Mini Bank database schema (MySQL 8 / MariaDB 10.5+)
+-- GuardBank database schema (MySQL 8 / MariaDB 10.5+)
 -- Load it with:  mysql -u root -p < schema.sql
 -- WARNING: this drops and recreates the minibank tables.
 
@@ -44,7 +44,7 @@ CREATE TABLE accounts (
     user_id         INT NOT NULL,
     account_number  CHAR(12) NOT NULL UNIQUE,
     account_type    ENUM('SAVINGS', 'CURRENT') NOT NULL DEFAULT 'SAVINGS',
-    upi_id          VARCHAR(60) NOT NULL UNIQUE,   -- e.g. priya@minibank
+    upi_id          VARCHAR(60) NOT NULL UNIQUE,   -- e.g. priya@guardbank
     balance         DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
     daily_limit     DECIMAL(15, 2) NOT NULL DEFAULT 50000.00,
     status          ENUM('ACTIVE', 'FROZEN', 'CLOSED') NOT NULL DEFAULT 'ACTIVE',

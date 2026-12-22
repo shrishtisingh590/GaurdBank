@@ -294,7 +294,7 @@ def build_statement_pdf(account, entries, start, end):
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 16)
-    line(0, 9, "Mini Bank - Account Statement")
+    line(0, 9, "GuardBank - Account Statement")
     pdf.set_font("Helvetica", "", 10)
     line(0, 6, f"Account {account['account_number']}  ({account['account_type']})")
     line(0, 6, f"Period: {start} to {end}")

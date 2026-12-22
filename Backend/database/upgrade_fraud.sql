@@ -1,4 +1,4 @@
--- Mini Bank: add the fraud analysis tables and columns to a database that already has
+-- GuardBank: add the fraud analysis tables and columns to a database that already has
 -- the earlier schema (and upgrade.sql) loaded. Keeps your existing data.
 -- Run it once:  mysql -u <user> -p < Backend/database/upgrade_fraud.sql
 -- or paste this whole file into your hosted database's SQL editor.

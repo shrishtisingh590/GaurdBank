@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Split bills - Mini Bank{% endblock %}
+{% block title %}Split bills - GuardBank{% endblock %}
 {% block content %}
 <h1>Split bills</h1>
-<p class="muted">Split a shared expense like dinner or rent with other Mini Bank users. Each
+<p class="muted">Split a shared expense like dinner or rent with other GuardBank users. Each
 person owes an equal share, and when they pay, the money moves into your account through the
 normal ledger. You can send a reminder to anyone who hasn't paid yet.</p>
 
@@ -21,7 +21,7 @@ normal ledger. You can send a reminder to anyone who hasn't paid yet.</p>
       <input type="text" name="collect_id" value="{{ accounts[0].upi_id }}" required>
     </label>
     <label>Split with (you are counted too)
-      <textarea name="participants" rows="3" placeholder="ananya@minibank, 500000000102" required></textarea>
+      <textarea name="participants" rows="3" placeholder="ananya@guardbank, 500000000102" required></textarea>
     </label>
     <p class="muted">Enter each person's UPI ID or account number, separated by commas or new lines.</p>
     <button type="submit">Create split</button>

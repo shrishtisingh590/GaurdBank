@@ -115,9 +115,9 @@ def main():
             sys.exit(1)
 
         # bank reserve account, opening deposits come from here
-        admin_id = add_user(cur, "Mini Bank Reserve", "admin@demo.local", "9000000000",
+        admin_id = add_user(cur, "GuardBank Reserve", "admin@demo.local", "9000000000",
                             ADMIN_PASSWORD, None, "VERIFIED", role="admin")
-        reserve_id = add_account(cur, admin_id, "500000000001", "reserve@minibank",
+        reserve_id = add_account(cur, admin_id, "500000000001", "reserve@guardbank",
                                  "CURRENT", BANK_CAPITAL)
         seed_fx_rates(cur)
 
@@ -125,7 +125,7 @@ def main():
         for i, (name, email, phone, password, pan, kyc) in enumerate(DEMO_USERS, start=1):
             user_id = add_user(cur, name, email, phone, password, pan, kyc)
             number = f"5000000001{i:02d}"
-            upi_id = email.split("@")[0] + "@minibank"
+            upi_id = email.split("@")[0] + "@guardbank"
             customers.append((user_id, add_account(cur, user_id, number, upi_id)))
     conn.commit()
 

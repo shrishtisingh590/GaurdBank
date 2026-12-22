@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Mini Bank{% endblock %}</title>
+  <title>{% block title %}GuardBank{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}">Mini Bank</a>
+    <a class="brand" href="{{ url_for('index') }}">GuardBank</a>
     <nav>
       {% if session.get('role') == 'admin' %}
         <a href="{{ url_for('admin.home') }}">Fraud dashboard</a>
@@ -52,6 +52,6 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="footer">Mini Bank is a student project for learning. It is not a real bank, so don't enter real details.</footer>
+  <footer class="footer">GuardBank is a student project for learning. It is not a real bank, so don't enter real details.</footer>
 </body>
 </html>

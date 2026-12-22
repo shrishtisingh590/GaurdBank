@@ -51,7 +51,7 @@ def parse_rates(payload, codes):
 def fetch_rates(codes, timeout=4):
     """Return {code: rupees per unit} from the live service, or None on any failure."""
     try:
-        req = urllib.request.Request(provider_url(), headers={"User-Agent": "mini-bank"})
+        req = urllib.request.Request(provider_url(), headers={"User-Agent": "guardbank"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
     except Exception:

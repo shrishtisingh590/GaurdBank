@@ -1,4 +1,4 @@
--- Mini Bank: add the split bills and currency exchange features to a database that
+-- GuardBank: add the split bills and currency exchange features to a database that
 -- already has the earlier schema loaded. Safe to run more than once, and it keeps your
 -- existing data (unlike schema.sql, which drops the tables).
 --   mysql -u <user> -p < database/upgrade.sql

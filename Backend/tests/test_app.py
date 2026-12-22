@@ -1,4 +1,4 @@
-"""End-to-end tests for Mini Bank, run by GitHub Actions on every push.
+"""End-to-end tests for GuardBank, run by GitHub Actions on every push.
 
 The workflow loads Backend/database/schema.sql and runs Backend/database/seed.py into a MySQL
 service first, so the demo users (priya/rahul/ananya) and the bank reserve
@@ -115,8 +115,8 @@ def test_split_by_upi_and_account_number(client):
     login(client, "priya@demo.local", "Priya@1234")
     resp = client.post("/split", data=dict(
         csrf_token=csrf(client, "/split"), description="CI dinner", amount="900",
-        collect_id="priya@minibank",
-        participants="rahul@minibank, 500000000103"), follow_redirects=True)
+        collect_id="priya@guardbank",
+        participants="rahul@guardbank, 500000000103"), follow_redirects=True)
     assert "owes you 300.00" in resp.get_data(as_text=True)
 
 

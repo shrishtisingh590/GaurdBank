@@ -69,10 +69,10 @@ def new_account_number(cur):
 
 def new_upi_id(cur, email):
     base = re.sub(r"[^a-z0-9.]", "", email.split("@")[0])[:40] or "user"
-    upi_id = f"{base}@minibank"
+    upi_id = f"{base}@guardbank"
     cur.execute("SELECT 1 FROM accounts WHERE upi_id = %s", (upi_id,))
     while cur.fetchone() is not None:
-        upi_id = f"{base}{secrets.randbelow(10000):04d}@minibank"
+        upi_id = f"{base}{secrets.randbelow(10000):04d}@guardbank"
         cur.execute("SELECT 1 FROM accounts WHERE upi_id = %s", (upi_id,))
     return upi_id
 

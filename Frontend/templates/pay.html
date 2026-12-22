@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}UPI pay - Mini Bank{% endblock %}
+{% block title %}UPI pay - GuardBank{% endblock %}
 {% block content %}
 <section class="card narrow">
   <h1>Pay by UPI ID</h1>
@@ -14,7 +14,7 @@
     </label>
     <label>To UPI ID
       <input type="text" name="upi_id" value="{{ form.get('upi_id', '') }}"
-             placeholder="name@minibank" maxlength="60" required>
+             placeholder="name@guardbank" maxlength="60" required>
     </label>
     <label>Amount (&#8377;)
       <input type="number" name="amount" value="{{ form.get('amount', '') }}"

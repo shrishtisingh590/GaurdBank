@@ -1,4 +1,4 @@
-# Render blueprint: deploys Mini Bank on a free web service.
+# Render blueprint: deploys GuardBank on a free web service.
 services:
   - type: web
     name: mini-bank
